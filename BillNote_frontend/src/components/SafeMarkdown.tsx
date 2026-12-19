@@ -38,6 +38,8 @@ interface Props {
   markdown: string
   /** When set, YouTube links with a time call this instead of leaving the page. */
   onSeek?: (videoId: string, seconds: number) => void
+  /** When set, citation chips (links to `#cite-N`) call this with N. */
+  onCite?: (index: number) => void
   className?: string
 }
 
@@ -45,7 +47,7 @@ interface Props {
  * Markdown from the AI, rendered safely: raw HTML in the text is shown as text (never run), and only
  * web, mail and in-page links are kept.
  */
-function SafeMarkdown({ markdown, onSeek, className = '' }: Props) {
+function SafeMarkdown({ markdown, onSeek, onCite, className = '' }: Props) {
   return (
     <div className={`markdown-body sensei-notes ${className}`}>
       <ReactMarkdown
@@ -70,6 +72,19 @@ function SafeMarkdown({ markdown, onSeek, className = '' }: Props) {
                 >
                   {children}
                 </a>
+              )
+            }
+            const cite = /^#cite-(\d+)$/.exec(href)
+            if (cite) {
+              return (
+                <button
+                  type="button"
+                  className="sensei-cite"
+                  title={`Open source ${String(Array.isArray(children) ? children.join('') : children)}`}
+                  onClick={() => onCite?.(Number(cite[1]))}
+                >
+                  {children}
+                </button>
               )
             }
             if (href.startsWith('#')) return <a href={href} {...props}>{children}</a>

@@ -307,3 +307,44 @@ html .markdown-body a.sensei-time-link:hover {
 html .markdown-body.sensei-notes {
   background: transparent;
 }
+
+/* Citation chips in chat answers: [2 · 14:05] opens that moment of the source. */
+html .markdown-body .sensei-cite {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0.1rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-seal) 10%, transparent);
+  padding: 0 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.35rem;
+  color: var(--color-seal);
+  vertical-align: 0.1em;
+  cursor: pointer;
+}
+html .markdown-body .sensei-cite:hover {
+  background: color-mix(in srgb, var(--color-seal) 20%, transparent);
+}
+html .markdown-body.sensei-chat p:last-child {
+  margin-bottom: 0;
+}
+
+/* A cited PDF page briefly lights up when it is opened from a chat answer. */
+.sensei-flash {
+  background: color-mix(in srgb, var(--color-seal) 10%, transparent);
+}
+
+/* Tailwind's reset removes list markers; notes and chat answers need them back. */
+html .markdown-body ul {
+  list-style: disc;
+}
+html .markdown-body ul ul {
+  list-style: circle;
+}
+html .markdown-body ol {
+  list-style: decimal;
+}
+html .markdown-body li::marker {
+  color: var(--color-seal);
+}

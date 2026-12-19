@@ -5,6 +5,7 @@ Every item is looked up together with its owner, so a student can only ever see 
 """
 
 import random
+from datetime import timezone
 from typing import List, Optional
 
 from fastapi import APIRouter, File, Request, UploadFile
@@ -31,7 +32,12 @@ def _user(request: Request) -> accounts.User:
 
 
 def _iso(dt) -> Optional[str]:
-    return dt.isoformat() if dt else None
+    """ISO time, always marked as UTC (SQLite hands times back without their time zone)."""
+    if not dt:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.isoformat()
 
 
 def _own(db, model, item_id: str, user_id: str):

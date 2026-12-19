@@ -57,7 +57,6 @@ export default function Guide({ nb, onAdd, onOpenOutput }: {
                 </span>
               </button>
             )}
-            <p className="mt-8 text-xs text-neutral-500">Chat with your sources is coming next.</p>
           </>
         )}
       </div>

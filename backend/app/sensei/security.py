@@ -10,6 +10,7 @@
 """
 
 import hmac
+import re
 import os
 import threading
 import time
@@ -114,7 +115,7 @@ RULES: List[Tuple[str, str, str, int, int, str]] = [
     ("POST", "/api/auth/reset_password", "reset", 10, 900, "ip"),
     ("PUT", "/api/account/gemini_key", "key", 10, 3600, "user"),
     ("POST", "/api/notebooks/", "write", 60, 60, "user"),
-    ("POST", "/api/chat", "chat", 20, 60, "user"),
+    ("POST", "re:^/api/notebooks/[^/]+/chat$", "chat", 20, 60, "user"),
 ]
 GLOBAL_IP_LIMIT = (600, 60)  # any /api request, per IP per minute
 
@@ -125,7 +126,8 @@ def rate_limit(request: Request, user_id: Optional[str]) -> Optional[JSONRespons
     wait = limiter.hit(f"all|{ip}", *GLOBAL_IP_LIMIT)
     if wait is None:
         for rule_method, prefix, bucket, limit, window, by in RULES:
-            if method == rule_method and path.startswith(prefix):
+            matches = re.match(prefix[3:], path) if prefix.startswith("re:") else path.startswith(prefix)
+            if method == rule_method and matches:
                 key = f"{bucket}|{user_id if by == 'user' and user_id else ip}"
                 wait = limiter.hit(key, limit, window)
                 if wait is not None:

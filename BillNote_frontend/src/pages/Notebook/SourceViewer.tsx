@@ -21,7 +21,14 @@ function paragraphs(segments: Segment[]) {
   return out
 }
 
-export default function SourceViewer({ source, onClose }: { source: Source; onClose: () => void }) {
+/** Where a citation points: a second of the video or a page of the PDF. `nonce` makes repeat clicks count. */
+export interface SourceFocus {
+  t?: number
+  page?: number
+  nonce: number
+}
+
+export default function SourceViewer({ source, focus, onClose }: { source: Source; focus?: SourceFocus; onClose: () => void }) {
   const [detail, setDetail] = useState<SourceDetail | null>(null)
   const [tab, setTab] = useState<'transcript' | 'figures'>('transcript')
   const player = useRef<PlayerHandle>(null)
@@ -32,6 +39,23 @@ export default function SourceViewer({ source, onClose }: { source: Source; onCl
   }, [source.id, source.status])
 
   const paras = useMemo(() => paragraphs(detail?.content.segments || []), [detail])
+
+  // A citation was clicked: play from that moment, or bring that page into view and mark it.
+  useEffect(() => {
+    if (!focus) return
+    if (focus.t !== undefined) {
+      setTab('transcript')
+      player.current?.seek(focus.t)
+      const para = [...paras].reverse().find(p => p.start <= focus.t!)
+      if (para) document.getElementById(`t-${source.id}-${para.start}`)?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+    }
+    if (focus.page) {
+      const el = document.getElementById(`page-${source.id}-${focus.page}`)
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      el?.classList.add('sensei-flash')
+      window.setTimeout(() => el?.classList.remove('sensei-flash'), 1600)
+    }
+  }, [focus?.nonce, detail]) // eslint-disable-line react-hooks/exhaustive-deps
   const seek = (t: number) => player.current?.seek(t)
 
   return (
@@ -53,8 +77,8 @@ export default function SourceViewer({ source, onClose }: { source: Source; onCl
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {source.kind === 'youtube' && source.video_id && (
-          <div className="px-5 pt-4">
-            <YouTubePlayer key={source.video_id} ref={player} videoId={source.video_id} title={source.title} />
+          <div className="sticky top-0 z-10 bg-[#fffaf1] px-5 pb-2 pt-4">
+            <YouTubePlayer key={source.video_id} ref={player} videoId={source.video_id} title={source.title} start={focus?.t} />
           </div>
         )}
 
@@ -89,7 +113,7 @@ export default function SourceViewer({ source, onClose }: { source: Source; onCl
             {tab === 'transcript' ? (
               <ol className="space-y-3">
                 {paras.map(p => (
-                  <li key={p.start} className="flex gap-3 text-[15px] leading-relaxed">
+                  <li key={p.start} id={`t-${source.id}-${p.start}`} className="flex gap-3 text-[15px] leading-relaxed">
                     <button type="button" onClick={() => seek(p.start)} className="h-fit shrink-0 rounded-md bg-[var(--color-seal)]/10 px-1.5 py-0.5 font-mono text-xs font-semibold text-[var(--color-seal)] hover:bg-[var(--color-seal)]/20">
                       {fmtTime(p.start)}
                     </button>
@@ -118,7 +142,7 @@ export default function SourceViewer({ source, onClose }: { source: Source; onCl
         ) : source.kind === 'pdf' ? (
           <div className="space-y-6 px-5 py-5">
             {(detail.content.pages || []).map(p => (
-              <section key={p.page}>
+              <section key={p.page} id={`page-${source.id}-${p.page}`} className="scroll-mt-4 rounded-lg transition-colors">
                 <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-neutral-500">Page {p.page}</h3>
                 <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-neutral-800">{p.text}</p>
               </section>

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { ArrowLeft, BookOpen, Library, Loader2, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Sparkles } from 'lucide-react'
+import { ArrowLeft, Library, Loader2, MessageCircle, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Sparkles } from 'lucide-react'
 import AppHeader from '@/components/AppHeader'
+import { Citation, createNote, deleteNote, listNotes, UserNote } from '@/services/chat'
 import {
   cancelSource,
   deleteOutput,
@@ -18,16 +19,31 @@ import {
   updateSource,
 } from '@/services/notebooks'
 import AddSourceDialog, { AddTab, addedMessage } from './AddSourceDialog'
+import ChatPanel from './ChatPanel'
 import Guide from './Guide'
+import NoteEditor from './NoteEditor'
 import NotesReader from './NotesReader'
 import SourcesPanel from './SourcesPanel'
-import SourceViewer from './SourceViewer'
+import SourceViewer, { SourceFocus } from './SourceViewer'
 import StudyPanel from './StudyPanel'
 
-type Opened = { kind: 'source' | 'output'; id: string } | null
+type Opened = { kind: 'source' | 'output' | 'note'; id: string; focus?: SourceFocus } | null
 type MobileTab = 'sources' | 'view' | 'study'
 
 const POLL_MS = 3000
+const DESKTOP = '(min-width: 1024px)'
+
+/** Wide screen or not, so only one layout (and one chat) is mounted at a time. */
+function useDesktop() {
+  const [desktop, setDesktop] = useState(() => window.matchMedia(DESKTOP).matches)
+  useEffect(() => {
+    const query = window.matchMedia(DESKTOP)
+    const change = () => setDesktop(query.matches)
+    query.addEventListener('change', change)
+    return () => query.removeEventListener('change', change)
+  }, [])
+  return desktop
+}
 
 function TitleEditor({ nb, onSaved }: { nb: NotebookDetail; onSaved: (title: string) => void }) {
   const [value, setValue] = useState(nb.title)
@@ -64,6 +80,8 @@ export default function NotebookPage() {
   const [mobileTab, setMobileTab] = useState<MobileTab>('sources')
   const [showLeft, setShowLeft] = useState(true)
   const [showRight, setShowRight] = useState(true)
+  const [notes, setNotes] = useState<UserNote[]>([])
+  const desktop = useDesktop()
   const busy = useRef(false)
 
   const refresh = useCallback(async () => {
@@ -81,8 +99,10 @@ export default function NotebookPage() {
   useEffect(() => {
     setNb(null)
     setOpened(null)
+    setNotes([])
     refresh()
-  }, [refresh])
+    listNotes(id).then(setNotes).catch(() => undefined)
+  }, [refresh, id])
 
   // "Just created" opens the Add source dialog once; clear it so a reload doesn't reopen it.
   useEffect(() => {
@@ -136,7 +156,25 @@ export default function NotebookPage() {
     )
   }
 
-  const openSource = (s: Source) => { setOpened({ kind: 'source', id: s.id }); setMobileTab('view') }
+  const openSource = (s: Source, focus?: SourceFocus) => { setOpened({ kind: 'source', id: s.id, focus }); setMobileTab('view') }
+  const openNote = (n: UserNote) => { setOpened({ kind: 'note', id: n.id }); setMobileTab('view') }
+  const backToChat = () => { setOpened(null); setMobileTab('view') }
+  const cite = (c: Citation) => {
+    const src = nb.sources.find(s => s.id === c.source_id)
+    if (!src) return toast('That source was removed from this notebook.')
+    openSource(src, { t: c.t, page: c.page, nonce: Date.now() })
+  }
+  // Time links inside saved notes: play that video here if it's in the notebook, else on YouTube.
+  const seekVideo = (videoId: string, seconds: number) => {
+    const src = nb.sources.find(s => s.video_id === videoId && s.status === 'ready')
+    if (src) openSource(src, { t: seconds, nonce: Date.now() })
+    else window.open(`https://www.youtube.com/watch?v=${videoId}&t=${seconds}s`, '_blank', 'noopener,noreferrer')
+  }
+  const newNote = async () => {
+    const note = await createNote(nb.id, 'Untitled note', '')
+    setNotes(cur => [note, ...cur])
+    openNote(note)
+  }
   function openOutput(o: Output) { setOpened({ kind: 'output', id: o.id }); setMobileTab('view') }
   const patchSource = (sid: string, patch: Partial<Source>) =>
     setNb(cur => cur && { ...cur, sources: cur.sources.map(s => (s.id === sid ? { ...s, ...patch } : s)) })
@@ -182,12 +220,35 @@ export default function NotebookPage() {
 
   const openedSource = opened?.kind === 'source' ? nb.sources.find(s => s.id === opened.id) : undefined
   const openedOutput = opened?.kind === 'output' ? nb.outputs.find(o => o.id === opened.id) : undefined
-  const centre = openedSource ? (
-    <SourceViewer source={openedSource} onClose={() => setOpened(null)} />
+  const openedNote = opened?.kind === 'note' ? notes.find(n => n.id === opened.id) : undefined
+  const overlay = openedSource ? (
+    <SourceViewer source={openedSource} focus={opened?.focus} onClose={backToChat} />
   ) : openedOutput ? (
-    <NotesReader output={openedOutput} sources={nb.sources} onClose={() => setOpened(null)} />
+    <NotesReader output={openedOutput} sources={nb.sources} onClose={backToChat} />
+  ) : openedNote ? (
+    <NoteEditor
+      note={openedNote}
+      onSeek={seekVideo}
+      onClose={backToChat}
+      onChange={n => setNotes(cur => cur.map(x => (x.id === n.id ? n : x)))}
+      onDelete={async n => {
+        await deleteNote(n.id)
+        setNotes(cur => cur.filter(x => x.id !== n.id))
+        backToChat()
+      }}
+    />
+  ) : null
+  // The chat stays mounted under whatever is open, so a conversation isn't lost when a source is viewed.
+  const centre = nb.sources.length === 0 ? (
+    overlay || <Guide nb={nb} onAdd={tab => setAdding(tab)} onOpenOutput={openOutput} />
   ) : (
-    <Guide nb={nb} onAdd={tab => setAdding(tab)} onOpenOutput={openOutput} />
+    <>
+      {overlay && <div className="h-full">{overlay}</div>}
+      <div className={overlay ? 'hidden' : 'h-full'}>
+        <ChatPanel notebookId={nb.id} sources={nb.sources} onCite={cite}
+          onNoteSaved={n => setNotes(cur => [n, ...cur])} />
+      </div>
+    </>
   )
 
   const sourcesPanel = <SourcesPanel sources={nb.sources} openId={openedSource?.id || null} {...handlers} />
@@ -198,6 +259,10 @@ export default function NotebookPage() {
       openId={openedOutput?.id || null}
       onMakeNotes={onMakeNotes}
       onOpen={openOutput}
+      notes={notes}
+      openNoteId={openedNote?.id || null}
+      onNewNote={newNote}
+      onOpenNote={openNote}
       onDelete={async o => {
         await deleteOutput(o.id)
         if (opened?.id === o.id) setOpened(null)
@@ -218,7 +283,8 @@ export default function NotebookPage() {
       </AppHeader>
 
       {/* Wide screens: three panels side by side, the outer two can be folded away. */}
-      <div className="hidden min-h-0 flex-1 gap-3 p-3 lg:flex">
+      {desktop ? (
+      <div className="flex min-h-0 flex-1 gap-3 p-3">
         {showLeft && <aside className={`${panel} w-[300px] shrink-0 xl:w-[330px]`}>{sourcesPanel}</aside>}
         <main className="relative min-w-0 flex-1 overflow-hidden rounded-2xl bg-[#fffaf1] shadow-sm ring-1 ring-black/5">
           <div className="absolute left-2 top-2 z-20 flex gap-1">
@@ -231,20 +297,21 @@ export default function NotebookPage() {
               {showRight ? <PanelRightClose className="h-4 w-4" /> : <PanelRightOpen className="h-4 w-4" />}
             </button>
           </div>
-          <div className="h-full [&>article>div:first-child]:px-12">{centre}</div>
+          <div className="h-full [&_article>div:first-child]:px-12">{centre}</div>
         </main>
         {showRight && <aside className={`${panel} w-[300px] shrink-0 xl:w-[330px]`}>{studyPanel}</aside>}
       </div>
 
-      {/* Phones and tablets: one panel at a time, chosen with tabs at the bottom. */}
-      <div className="flex min-h-0 flex-1 flex-col lg:hidden">
+      ) : (
+      /* Phones and tablets: one panel at a time, chosen with tabs at the bottom. */
+      <div className="flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 overflow-hidden">
           {mobileTab === 'sources' && sourcesPanel}
-          {mobileTab === 'view' && <div className="h-full bg-[#fffaf1]">{centre}</div>}
+          <div className={mobileTab === 'view' ? 'h-full bg-[#fffaf1]' : 'hidden'}>{centre}</div>
           {mobileTab === 'study' && studyPanel}
         </div>
         <nav className="grid grid-cols-3 border-t border-black/10 bg-[var(--color-paper)] pb-[env(safe-area-inset-bottom)] text-xs font-medium">
-          {([['sources', 'Sources', Library], ['view', 'Read', BookOpen], ['study', 'Study', Sparkles]] as const).map(([key, label, Icon]) => (
+          {([['sources', 'Sources', Library], ['view', nb.sources.length ? 'Chat' : 'Start', MessageCircle], ['study', 'Study', Sparkles]] as const).map(([key, label, Icon]) => (
             <button key={key} type="button" onClick={() => setMobileTab(key)} aria-current={mobileTab === key}
               className={`flex flex-col items-center gap-0.5 py-2 ${mobileTab === key ? 'text-[var(--color-seal)]' : 'text-neutral-500'}`}>
               <Icon className="h-5 w-5" />
@@ -253,6 +320,7 @@ export default function NotebookPage() {
           ))}
         </nav>
       </div>
+      )}
 
       {adding && (
         <AddSourceDialog
