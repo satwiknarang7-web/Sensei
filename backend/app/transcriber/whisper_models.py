@@ -134,9 +134,9 @@ class WhisperModelRegistry:
         name = (name or "").strip()
         target = (target or "").strip()
         if not name or not target:
-            raise ValueError("模型名称与目标（HF repo_id 或本地路径）都不能为空")
+            raise ValueError("Enter both a model name and a target (Hugging Face repo_id or local path)")
         if name in BUILTIN_WHISPER_MODELS:
-            raise ValueError(f"'{name}' 与内置模型重名，请换一个名称")
+            raise ValueError(f"'{name}' is already a built-in model name; choose another")
         data = self._read_custom()
         data[name] = target
         self._write_custom(data)

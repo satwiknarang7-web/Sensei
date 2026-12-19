@@ -77,7 +77,7 @@ class ProviderService:
                 type_ = 'custom'
             existing = get_provider_by_name(name)
             if existing is not None:
-                raise ValueError(f'供应商名称已存在: {name}')
+                raise ValueError(f'A provider with this name already exists: {name}')
             id = uuid().lower()
             logo = 'custom'
             return insert_provider(id, name, api_key, base_url, logo, type_, enabled)

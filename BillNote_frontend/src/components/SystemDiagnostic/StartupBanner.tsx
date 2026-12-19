@@ -26,20 +26,20 @@ const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 function describeWarning(payload: DiagnosticPayload): { title: string; detail: string } {
   const parts: string[] = []
   if (payload.path_has_non_ascii) {
-    parts.push('安装路径包含非 ASCII 字符（中文 / 日文等）')
+    parts.push('the install path contains non-ASCII characters')
   }
   if (payload.path_has_space) {
-    parts.push('安装路径包含空格')
+    parts.push('the install path contains spaces')
   }
   if (payload.parent_writable === false) {
-    parts.push('安装目录不可写（缺少权限或只读）')
+    parts.push('the install folder is not writable')
   }
   return {
-    title: '检测到可能导致后端启动失败的安装路径',
+    title: 'This install path may stop the backend from starting',
     detail:
-      `${parts.join('；')}。\n` +
-      '建议把 BiliNote 重新安装到一个纯英文、无空格、可写的路径下（如 C:\\BiliNote\\ 或 /Applications/）。\n' +
-      `当前路径：${payload.exe_path || '未知'}`,
+      `${parts.join('; ')}.\n` +
+      'Reinstall to a writable path with only English letters and no spaces (for example C:\\Sensei\\ or /Applications/).\n' +
+      `Current path: ${payload.exe_path || 'unknown'}`,
   }
 }
 
@@ -68,8 +68,8 @@ const StartupBanner = () => {
       const offTerminated = await listen<number | null>('backend-terminated', event => {
         setBanner({
           severity: 'error',
-          title: '后端进程已退出',
-          detail: `退出码：${event.payload ?? '未知'}。打开「部署监控」或重启应用以恢复。`,
+          title: 'The backend stopped',
+          detail: `Exit code: ${event.payload ?? 'unknown'}. Open System status or restart the app.`,
           dismissible: false,
         })
       })
@@ -122,7 +122,7 @@ const StartupBanner = () => {
           className="shrink-0 rounded px-2 py-0.5 text-xs hover:bg-black/10"
           onClick={() => setBanner(null)}
         >
-          知道了
+          Got it
         </button>
       )}
     </div>

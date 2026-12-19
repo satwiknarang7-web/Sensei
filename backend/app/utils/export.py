@@ -94,10 +94,10 @@ class ExportUtils:
                         return f"![{alt_text}]({base64_uri})"
                     else:
                         print(f"图片 base64 转换失败: {abs_path}")
-                        return f"![{alt_text}](图片转换失败: {img_path})"
+                        return f"![{alt_text}](image conversion failed: {img_path})"
                 else:
                     print(f"警告：图片文件不存在 {abs_path}")
-                    return f"![{alt_text}](图片不存在: {img_path})"
+                    return f"![{alt_text}](image missing: {img_path})"
 
             # 处理相对路径（相对于 STATIC_BASE）
             elif not img_path.startswith(('http://', 'https://', 'data:')):
@@ -118,7 +118,7 @@ class ExportUtils:
                         break
 
                 print(f"警告：图片文件未找到 {img_path}")
-                return f"![{alt_text}](图片未找到: {img_path})"
+                return f"![{alt_text}](image not found: {img_path})"
 
             # HTTP/HTTPS 和 data: 路径保持不变
             elif img_path.startswith(('http://', 'https://', 'data:')):
@@ -199,7 +199,7 @@ class ExportUtils:
                 save_path = self._to_image(content, title)
             else:
                 supported_formats = ["pdf", "html", "word/docx", "image/png"]
-                raise ValueError(f"不支持的导出格式: {output_format}. 支持的格式: {', '.join(supported_formats)}")
+                raise ValueError(f"Unsupported export format: {output_format}. Supported: {', '.join(supported_formats)}")
 
             print(f"导出完成: {save_path}")
             return save_path
@@ -213,12 +213,12 @@ class ExportUtils:
         返回支持的导出格式列表
         """
         return {
-            "pdf": "PDF 文档",
-            "html": "HTML 网页",
-            "word": "Word 文档 (.docx)",
-            "docx": "Word 文档 (.docx)",
-            "image": "PNG 图片",
-            "png": "PNG 图片"
+            "pdf": "PDF document",
+            "html": "HTML page",
+            "word": "Word document (.docx)",
+            "docx": "Word document (.docx)",
+            "image": "PNG image",
+            "png": "PNG image"
         }
     def debug_paths(self):
         """

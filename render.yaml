@@ -25,5 +25,7 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
-      - key: SENSEI_ACCESS_TOKEN
+      - key: SENSEI_ADMIN_EMAILS
         sync: false
+      - key: SENSEI_SECRET_KEY
+        generateValue: true

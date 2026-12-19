@@ -60,7 +60,7 @@ class KuaiShouDownloader(Downloader, ABC):
                 for chunk in resp.iter_content(1024 * 1024):
                     f.write(chunk)
         else:
-            raise Exception(f"视频下载失败: {resp.status_code}")
+            raise Exception(f"Video download failed: {resp.status_code}")
 
         # 使用 ffmpeg 转换为 mp3
         try:
@@ -68,7 +68,7 @@ class KuaiShouDownloader(Downloader, ABC):
                 "ffmpeg", "-y", "-i", mp4_path, "-vn", "-acodec", "libmp3lame", mp3_path
             ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except subprocess.CalledProcessError:
-            raise Exception("ffmpeg 转换 MP3 失败")
+            raise Exception("ffmpeg could not convert to MP3")
 
         return AudioDownloadResult(
             file_path=mp3_path,

@@ -1,5 +1,5 @@
 import React, { FC, useRef, useState } from 'react'
-import { SlidersHorizontal, PanelLeftClose, PanelLeftOpen, History as HistoryIcon } from 'lucide-react'
+import { SlidersHorizontal, PanelLeftClose, PanelLeftOpen, History as HistoryIcon, CircleUserRound, KeyRound } from 'lucide-react'
 import {
   Tooltip,
   TooltipContent,
@@ -11,7 +11,8 @@ import { Link } from 'react-router-dom'
 import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from '@/components/ui/resizable'
 import { ScrollArea } from "@/components/ui/scroll-area.tsx"
 import type { ImperativePanelHandle } from 'react-resizable-panels'
-import logo from '@/assets/icon.svg'
+import SenseiBrand from '@/components/SenseiBrand'
+import { useAuthStore } from '@/store/authStore'
 
 interface IProps {
   NoteForm: React.ReactNode
@@ -24,6 +25,7 @@ const HomeLayout: FC<IProps> = ({ NoteForm, Preview, History }) => {
   const [isLeftCollapsed, setIsLeftCollapsed] = useState(false)
   const [isMiddleCollapsed, setIsMiddleCollapsed] = useState(false)
   const leftPanelRef = useRef<ImperativePanelHandle>(null)
+  const user = useAuthStore(s => s.user)
   const middlePanelRef = useRef<ImperativePanelHandle>(null)
 
   return (
@@ -40,14 +42,9 @@ const HomeLayout: FC<IProps> = ({ NoteForm, Preview, History }) => {
           onCollapse={() => setIsLeftCollapsed(true)}
           onExpand={() => setIsLeftCollapsed(false)}
         >
-          <aside className="flex h-full flex-col overflow-hidden border-r border-neutral-200 bg-white">
+          <aside className="flex h-full flex-col overflow-hidden border-r border-neutral-200 bg-[var(--color-neutral-50)]">
             <header className="flex h-16 items-center justify-between px-6">
-              <div className="flex items-center gap-2">
-                <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-2xl">
-                  <img src={logo} alt="logo" className="h-full w-full object-contain" />
-                </div>
-                <div className="text-2xl font-bold text-gray-800">BiliNote</div>
-              </div>
+              <SenseiBrand to="/app" size="sm" />
               <div className="flex items-center gap-1">
                 <TooltipProvider>
                   <Tooltip>
@@ -64,20 +61,45 @@ const HomeLayout: FC<IProps> = ({ NoteForm, Preview, History }) => {
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
+                {user?.is_admin && (
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger onClick={() => setShowSettings(true)}>
+                        <Link to={'/settings'}>
+                          <SlidersHorizontal className="h-5 w-5 text-muted-foreground hover:text-primary cursor-pointer" />
+                        </Link>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <span>Owner settings</span>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                )}
                 <TooltipProvider>
                   <Tooltip>
-                    <TooltipTrigger onClick={() => setShowSettings(true)}>
-                      <Link to={'/settings'}>
-                        <SlidersHorizontal className="text-muted-foreground hover:text-primary cursor-pointer" />
+                    <TooltipTrigger asChild>
+                      <Link to={'/account'} className="rounded p-1 text-muted-foreground hover:bg-neutral-100 hover:text-primary">
+                        <CircleUserRound className="h-5 w-5" />
                       </Link>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <span>Settings</span>
+                      <span>Account and Gemini key</span>
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
               </div>
             </header>
+            {user && !user.can_generate && (
+              <Link
+                to="/account"
+                className="mx-4 mb-2 flex items-start gap-2 rounded-xl bg-[var(--color-seal)]/10 px-3 py-2.5 text-sm text-[var(--color-seal)] ring-1 ring-[var(--color-seal)]/20 hover:bg-[var(--color-seal)]/15"
+              >
+                <KeyRound className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>
+                  <strong className="font-semibold">Add your free Gemini key</strong> to start making notes.
+                </span>
+              </Link>
+            )}
             <ScrollArea className="flex-1 overflow-auto">
               <div className="p-4">{NoteForm}</div>
             </ScrollArea>
@@ -116,7 +138,7 @@ const HomeLayout: FC<IProps> = ({ NoteForm, Preview, History }) => {
           onCollapse={() => setIsMiddleCollapsed(true)}
           onExpand={() => setIsMiddleCollapsed(false)}
         >
-          <aside className="flex h-full flex-col overflow-hidden border-r border-neutral-200 bg-white">
+          <aside className="flex h-full flex-col overflow-hidden border-r border-neutral-200 bg-[var(--color-neutral-50)]">
             <header className="flex h-10 shrink-0 items-center justify-between border-b border-neutral-100 px-3">
               <span className="text-sm font-medium text-gray-600">History</span>
               <TooltipProvider>
@@ -164,7 +186,7 @@ const HomeLayout: FC<IProps> = ({ NoteForm, Preview, History }) => {
 
         {/* 右边预览 */}
         <ResizablePanel defaultSize={61} minSize={30}>
-          <main className="flex h-full flex-col overflow-hidden bg-white p-6">{Preview}</main>
+          <main className="flex h-full flex-col overflow-hidden bg-[#fffdf8] p-6">{Preview}</main>
         </ResizablePanel>
       </ResizablePanelGroup>
     </div>

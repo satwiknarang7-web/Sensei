@@ -30,4 +30,4 @@ def register_exception_handlers(app: FastAPI):
     @app.exception_handler(Exception)
     async def general_exception_handler(request: Request, exc: Exception):
         logger.error(f"系统异常: {str(exc)}\n{traceback.format_exc()}")
-        return R.error(code=500000, msg="系统异常")
+        return R.error(code=500000, msg="Something went wrong on the server")

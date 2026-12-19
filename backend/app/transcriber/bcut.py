@@ -75,7 +75,7 @@ class BcutTranscriber(Transcriber):
 
         file_binary = self._load_file(file_path)
         if not file_binary:
-            raise ValueError("无法读取文件数据")
+            raise ValueError("Could not read the file data")
             
         payload = json.dumps({
             "type": 2,
@@ -141,7 +141,7 @@ class BcutTranscriber(Transcriber):
         resp = resp.json()
         print('Bili',resp)
         if resp.get("code") != 0:
-            error_msg = f"上传提交失败: {resp.get('message', '未知错误')}"
+            error_msg = f"Upload failed: {resp.get('message', 'unknown error')}"
             logger.error(error_msg)
             raise Exception(error_msg)
             
@@ -156,7 +156,7 @@ class BcutTranscriber(Transcriber):
         resp.raise_for_status()
         resp = resp.json()
         if resp.get("code") != 0:
-            error_msg = f"创建任务失败: {resp.get('message', '未知错误')}"
+            error_msg = f"Could not create the task: {resp.get('message', 'unknown error')}"
             logger.error(error_msg)
             raise Exception(error_msg)
             
@@ -174,7 +174,7 @@ class BcutTranscriber(Transcriber):
         resp.raise_for_status()
         resp = resp.json()
         if resp.get("code") != 0:
-            error_msg = f"查询结果失败: {resp.get('message', '未知错误')}"
+            error_msg = f"Could not get the result: {resp.get('message', 'unknown error')}"
             logger.error(error_msg)
             raise Exception(error_msg)
             
@@ -208,7 +208,7 @@ class BcutTranscriber(Transcriber):
                 if task_resp["state"] == 4:  # 完成状态
                     break
                 elif task_resp["state"] == 3:  # 失败状态
-                    error_msg = f"B站ASR任务失败，状态码: {task_resp['state']}"
+                    error_msg = f"Bcut transcription failed, state: {task_resp['state']}"
                     logger.error(error_msg)
                     raise Exception(error_msg)
                     
@@ -219,7 +219,7 @@ class BcutTranscriber(Transcriber):
                 time.sleep(1)
                 
             if not task_resp or task_resp["state"] != 4:
-                error_msg = f"B站ASR任务未能完成，状态: {task_resp.get('state') if task_resp else 'Unknown'}"
+                error_msg = f"Bcut transcription did not finish, state: {task_resp.get('state') if task_resp else 'Unknown'}"
                 logger.error(error_msg)
                 raise Exception(error_msg)
                 

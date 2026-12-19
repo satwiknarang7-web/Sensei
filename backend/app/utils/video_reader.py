@@ -102,7 +102,7 @@ class VideoReader:
             return image_paths
         except Exception as e:
             logger.error(f"分割帧发生错误：{str(e)}")
-            raise ValueError("视频处理失败")
+            raise ValueError("Video processing failed")
 
     def group_images(self) -> list[list[str]]:
         image_files = [os.path.join(self.frame_dir, f) for f in os.listdir(self.frame_dir) if
@@ -178,6 +178,6 @@ class VideoReader:
             return urls
         except Exception as e:
             logger.error(f"发生错误：{str(e)}")
-            raise ValueError("视频处理失败")
+            raise ValueError("Video processing failed")
 
 

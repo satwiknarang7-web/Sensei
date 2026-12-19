@@ -45,18 +45,18 @@ class KuaishouTranscriber(Transcriber):
             print('result',result)
             # 检查快手API返回是否包含错误
             if "data" not in result or result.get("code", 0) != 0:
-                error_msg = f"快手API返回错误: {result.get('message', '未知错误')}"
+                error_msg = f"Kuaishou API error: {result.get('message', 'unknown error')}"
                 logger.error(error_msg)
                 raise Exception(error_msg)
                 
             return result
             
         except requests.exceptions.RequestException as e:
-            error_msg = f"快手ASR请求网络错误: {str(e)}"
+            error_msg = f"Kuaishou transcription network error: {str(e)}"
             logger.error(error_msg)
             raise
         except Exception as e:
-            error_msg = f"快手ASR请求处理错误: {str(e)}"
+            error_msg = f"Kuaishou transcription error: {str(e)}"
             logger.error(error_msg)
             raise
 

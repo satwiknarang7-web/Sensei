@@ -131,7 +131,7 @@ export const useCheckBackend = (): BackendCheck => {
         })
         .catch((err) => {
           // 拿不到 @tauri-apps/api/event 不致命，继续走 HTTP 轮询
-          console.warn('[useCheckBackend] 无法订阅 Tauri 事件:', err)
+          console.warn('[useCheckBackend] could not subscribe to Tauri events:', err)
         })
     }
 

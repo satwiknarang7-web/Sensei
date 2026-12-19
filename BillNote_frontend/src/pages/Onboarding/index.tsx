@@ -7,7 +7,7 @@ import logo from '@/assets/icon.svg'
 // 后端 R.error / ProviderError 的形状是 { code, msg, data }，没有 .message。
 // 直接 ${e} 会渲染成 [object Object]，这里统一抽取可读文案。
 function errText(e: any): string {
-  if (!e) return '未知错误'
+  if (!e) return 'unknown error'
   if (typeof e === 'string') return e
   return e.msg || e.message || JSON.stringify(e)
 }
@@ -128,10 +128,10 @@ const Onboarding = () => {
 
   async function saveProvider() {
     setError('')
-    if (!apiKey.trim()) { setError('请填 API Key'); return }
-    if (!baseUrl.trim()) { setError('请填 API 地址'); return }
-    if (!providerName.trim()) { setError('请填供应商名'); return }
-    if (!modelName.trim()) { setError('请填模型名'); return }
+    if (!apiKey.trim()) { setError('Enter the API key'); return }
+    if (!baseUrl.trim()) { setError('Enter the API URL'); return }
+    if (!providerName.trim()) { setError('Enter a provider name'); return }
+    if (!modelName.trim()) { setError('Enter a model name'); return }
     setSavingProvider(true)
     try {
       const name = providerName.trim()
@@ -150,15 +150,15 @@ const Onboarding = () => {
           logo: 'custom',
         }, { silent: true })
         pid = (res?.data ?? res) as string | undefined
-        if (!pid) throw new Error('后端未返回 provider id')
+        if (!pid) throw new Error('The backend returned no provider id')
       }
       catch (addErr: any) {
         const msg = errText(addErr)
-        if (!msg.includes('已存在')) throw addErr
+        if (!/已存在|already exists/i.test(msg)) throw addErr
         // 撞名：复用已存在的同名供应商
         const list: any[] = (await getProviderList({ silent: true })) || []
         const existing = list.find(p => p?.name === name)
-        if (!existing?.id) throw new Error(`供应商「${name}」已存在但无法定位，请换个名字`)
+        if (!existing?.id) throw new Error(`A provider named "${name}" already exists but could not be found. Try another name.`)
         pid = existing.id
         await updateProviderById({
           id: pid,
@@ -176,19 +176,19 @@ const Onboarding = () => {
       }
       catch (modelErr: any) {
         const msg = errText(modelErr)
-        if (!msg.includes('已存在')) throw modelErr
+        if (!/已存在|already exists/i.test(msg)) throw modelErr
         // 模型已存在，直接继续
       }
 
       // 测试连通（失败不阻断流程，让用户自己决定继续）
       try { await testConnection({ id: pid!, model: modelName.trim() }, { silent: true }) }
       catch (e: any) {
-        console.warn('测试连接失败：', errText(e))
+        console.warn('Connection test failed:', errText(e))
       }
       next()
     }
     catch (e: any) {
-      setError(`保存失败：${errText(e)}`)
+      setError(`Could not save: ${errText(e)}`)
     }
     finally {
       setSavingProvider(false)
@@ -208,7 +208,7 @@ const Onboarding = () => {
       next()
     }
     catch (e: any) {
-      setError(`保存失败：${errText(e)}`)
+      setError(`Could not save: ${errText(e)}`)
     }
     finally {
       setSavingTranscriber(false)
@@ -217,7 +217,7 @@ const Onboarding = () => {
 
   function finish() {
     markOnboarded()
-    navigate('/', { replace: true })
+    navigate('/app', { replace: true })
   }
 
   return (
@@ -226,8 +226,8 @@ const Onboarding = () => {
         <div className="flex items-center gap-3 mb-4">
           <img src={logo} alt="logo" className="h-10 w-10" />
           <div>
-            <h1 className="text-xl font-bold">欢迎使用 BiliNote</h1>
-            <p className="text-xs text-gray-500">几步配置后就可以开始把视频转笔记。</p>
+            <h1 className="text-xl font-bold">Welcome to Sensei</h1>
+            <p className="text-xs text-gray-500">A few quick steps and you can start turning videos into notes.</p>
           </div>
         </div>
 
@@ -245,14 +245,14 @@ const Onboarding = () => {
 
         {step === 1 && (
           <section className="flex flex-col gap-3">
-            <h2 className="font-semibold">第 1 步 · 后端连通性</h2>
-            <p className="text-sm text-gray-600">桌面端会自动启动 Python 后端进程。检查连通中…</p>
-            {pinging && <div className="text-sm text-gray-500">检测中…</div>}
-            {backendOk === true && <div className="rounded bg-green-50 p-2 text-sm text-green-700">✓ 后端已就绪</div>}
+            <h2 className="font-semibold">Step 1 · Backend connection</h2>
+            <p className="text-sm text-gray-600">The desktop app starts the Python backend for you. Checking the connection…</p>
+            {pinging && <div className="text-sm text-gray-500">Checking…</div>}
+            {backendOk === true && <div className="rounded bg-green-50 p-2 text-sm text-green-700">✓ Backend is ready</div>}
             {backendOk === false && (
               <div className="rounded bg-red-50 p-2 text-sm text-red-700">
-                ✗ 暂时连不上后端。可能正在初始化（首次启动会下载依赖），等 1-2 分钟再试。
-                右下角的「后端」状态点会持续监控。
+                ✗ Cannot reach the backend yet. It may still be starting (the first start downloads dependencies); try again in 1–2 minutes.
+                The backend status dot in the bottom-right corner keeps watching.
               </div>
             )}
             <div className="flex gap-2 justify-end">
@@ -262,11 +262,11 @@ const Onboarding = () => {
                   disabled={pinging}
                   onClick={doPing}
                 >
-                  {pinging ? '检测中…' : '重新检测'}
+                  {pinging ? 'Checking…' : 'Check again'}
                 </button>
               )}
               <button className="px-4 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50" disabled={!backendOk} onClick={next}>
-                下一步
+                Next
               </button>
             </div>
           </section>
@@ -274,14 +274,14 @@ const Onboarding = () => {
 
         {step === 2 && (
           <section className="flex flex-col gap-3">
-            <h2 className="font-semibold">第 2 步 · 模型供应商</h2>
-            <p className="text-sm text-gray-600">填一个 OpenAI 兼容供应商：DeepSeek / Qwen / Claude / 自托管 / OpenAI 都行。</p>
+            <h2 className="font-semibold">Step 2 · Model provider</h2>
+            <p className="text-sm text-gray-600">Add any OpenAI-compatible provider, such as Gemini, OpenAI, DeepSeek or a self-hosted one.</p>
             <label className="flex flex-col gap-1 text-sm">
-              <span className="text-gray-600">供应商名（自取）</span>
+              <span className="text-gray-600">Provider name (any)</span>
               <input className="input border rounded px-2 py-1" value={providerName} onChange={e => setProviderName(e.target.value)} />
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              <span className="text-gray-600">API 地址</span>
+              <span className="text-gray-600">API URL</span>
               <input className="input border rounded px-2 py-1" value={baseUrl} onChange={e => setBaseUrl(e.target.value)} />
             </label>
             <label className="flex flex-col gap-1 text-sm">
@@ -289,14 +289,14 @@ const Onboarding = () => {
               <input type="password" className="input border rounded px-2 py-1" value={apiKey} onChange={e => setApiKey(e.target.value)} />
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              <span className="text-gray-600">模型名（如 gpt-4o-mini / deepseek-chat / qwen-turbo）</span>
+              <span className="text-gray-600">Model name (for example gemini-2.5-flash or gpt-4o-mini)</span>
               <input className="input border rounded px-2 py-1" value={modelName} onChange={e => setModelName(e.target.value)} />
             </label>
             {error && <div className="text-xs text-red-600">{error}</div>}
             <div className="flex gap-2 justify-between">
-              <button className="text-sm text-gray-500 hover:text-gray-800" onClick={prev}>上一步</button>
+              <button className="text-sm text-gray-500 hover:text-gray-800" onClick={prev}>Back</button>
               <button className="px-4 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50" disabled={savingProvider} onClick={saveProvider}>
-                {savingProvider ? '保存中…' : '保存并下一步'}
+                {savingProvider ? 'Saving…' : 'Save and continue'}
               </button>
             </div>
           </section>
@@ -304,14 +304,14 @@ const Onboarding = () => {
 
         {step === 3 && (
           <section className="flex flex-col gap-3">
-            <h2 className="font-semibold">第 3 步 · 音频转写引擎</h2>
-            <p className="text-sm text-gray-600">把视频音频转成文字。<strong>推荐在线引擎</strong>，避免本地下载 ~600MB 的模型。</p>
+            <h2 className="font-semibold">Step 3 · Transcription engine</h2>
+            <p className="text-sm text-gray-600">Turns the video's audio into text. <strong>An online engine is recommended</strong>, to avoid a ~600 MB local download.</p>
             <div className="grid gap-2">
               {[
-                { value: 'groq', title: 'Groq（在线，推荐）', desc: '注册 https://groq.com/ 拿免费 key；速度快、英文语料佳。无需本地模型。' },
-                { value: 'bcut', title: '必剪（在线，免登）', desc: '免登，中文表现好；偶尔限流。' },
-                { value: 'kuaishou', title: '快手（在线，免登）', desc: '与必剪类似，备选。' },
-                { value: 'fast-whisper', title: 'Faster Whisper（本地）', desc: '完全离线但首次需下载 ~75MB（tiny）至 ~3GB（large-v3）的模型。CPU 慢。' },
+                { value: 'groq', title: 'Groq (online, recommended)', desc: 'Get a free key at https://groq.com/. Fast and good with English. No local model needed.' },
+                { value: 'bcut', title: 'Bcut (online, no sign-in)', desc: 'No sign-in; best with Chinese audio; sometimes rate-limited.' },
+                { value: 'kuaishou', title: 'Kuaishou (online, no sign-in)', desc: 'Similar to Bcut; a fallback.' },
+                { value: 'fast-whisper', title: 'Faster Whisper (local)', desc: 'Fully offline, but first downloads a model of ~75 MB (tiny) to ~3 GB (large-v3). Slow on CPU.' },
               ].map(opt => (
                 <label key={opt.value} className={`flex gap-3 p-3 rounded border cursor-pointer ${transcriberType === opt.value ? 'border-blue-600 bg-blue-50' : 'border-gray-200 hover:border-gray-300'}`}>
                   <input type="radio" name="transcriber" value={opt.value} checked={transcriberType === opt.value} onChange={e => setTranscriberType(e.target.value)} />
@@ -324,9 +324,9 @@ const Onboarding = () => {
             </div>
             {error && <div className="text-xs text-red-600">{error}</div>}
             <div className="flex gap-2 justify-between">
-              <button className="text-sm text-gray-500 hover:text-gray-800" onClick={prev}>上一步</button>
+              <button className="text-sm text-gray-500 hover:text-gray-800" onClick={prev}>Back</button>
               <button className="px-4 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50" disabled={savingTranscriber} onClick={saveTranscriber}>
-                {savingTranscriber ? '保存中…' : '保存并下一步'}
+                {savingTranscriber ? 'Saving…' : 'Save and continue'}
               </button>
             </div>
           </section>
@@ -334,19 +334,19 @@ const Onboarding = () => {
 
         {step === 4 && (
           <section className="flex flex-col gap-3">
-            <h2 className="font-semibold">第 4 步 · Cookie 同步（可选）</h2>
+            <h2 className="font-semibold">Step 4 · Cookies (optional)</h2>
             <p className="text-sm text-gray-600">
-              想总结 <strong>B 站 / 抖音 / 快手</strong> 等需要登录态的平台时，需要把浏览器 cookie 复制到「下载配置」页。
+              For sites that need you to be signed in, such as <strong>Bilibili, Douyin or Kuaishou</strong>, copy your browser cookie into the Downloaders settings page.
               <br />
-              YouTube 一般不需要 cookie。先跳过也没问题，到时再去配。
+              YouTube usually needs no cookie. You can skip this and set it up later.
             </p>
             <div className="rounded bg-gray-50 p-3 text-xs text-gray-600">
-              提示：插件版（<a className="text-blue-600 underline" href="https://github.com/JefferyHcool/BiliNote/tree/develop/BillNote_extension" target="_blank" rel="noreferrer">BillNote_extension</a>）支持一键 cookie 同步；桌面版需手动复制。
+              Tip: the browser extension (<a className="text-blue-600 underline" href="https://github.com/JefferyHcool/BiliNote/tree/develop/BillNote_extension" target="_blank" rel="noreferrer">BillNote_extension</a>) syncs cookies in one click; in the desktop app you copy them by hand.
             </div>
             <div className="flex gap-2 justify-between">
-              <button className="text-sm text-gray-500 hover:text-gray-800" onClick={prev}>上一步</button>
+              <button className="text-sm text-gray-500 hover:text-gray-800" onClick={prev}>Back</button>
               <button className="px-4 py-1.5 text-sm rounded bg-blue-600 text-white hover:bg-blue-700" onClick={finish}>
-                完成，进入 BiliNote
+                Done, open Sensei
               </button>
             </div>
           </section>

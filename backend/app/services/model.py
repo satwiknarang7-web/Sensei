@@ -159,7 +159,7 @@ class ModelService:
             if not saved_models:
                 raise ProviderError(
                     code=ProviderErrorEnum.WRONG_PARAMETER.code,
-                    message="请先为该供应商添加至少一个模型再测试连通性",
+                    message="Add at least one model to this provider before testing the connection",
                 )
             model = saved_models[0]["model_name"]
 

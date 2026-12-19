@@ -185,7 +185,7 @@ export const useTaskStore = create<TaskStore>()(
             )
             return
           }
-          console.error('重试任务失败：', e)
+          console.error('Could not retry the task:', e)
           return
         }
 

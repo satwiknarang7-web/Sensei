@@ -23,6 +23,9 @@ from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import StreamingResponse
 import httpx
 from app.enmus.task_status_enums import TaskStatus
+from app.sensei import accounts, settings as sensei_settings  # SENSEI
+from app.sensei.context import acting_as  # SENSEI
+from app.sensei.user_llm import AUTO_MODEL, USER_PROVIDER_ID  # SENSEI
 
 # from app.services.downloader import download_raw_audio
 # from app.services.whisperer import transcribe_audio
@@ -41,8 +44,8 @@ class VideoRequest(BaseModel):
     quality: DownloadQuality
     screenshot: Optional[bool] = False
     link: Optional[bool] = False
-    model_name: str
-    provider_id: str
+    model_name: Optional[str] = ""  # SENSEI: optional, users run on their own Gemini key
+    provider_id: Optional[str] = ""
     task_id: Optional[str] = None
     format: Optional[list] = []
     style: str = None
@@ -105,7 +108,7 @@ def _persist_prefetched_transcript(task_id: str, transcript: dict) -> None:
             "text": text,
         })
     if not cleaned_segments:
-        raise ValueError("prefetched_transcript 没有可用的 segments")
+        raise ValueError("prefetched_transcript has no usable segments")
 
     full_text = transcript.get("full_text") or " ".join(s["text"] for s in cleaned_segments)
     payload = {
@@ -124,13 +127,18 @@ def _persist_prefetched_transcript(task_id: str, transcript: dict) -> None:
 def run_note_task(task_id: str, video_url: str, platform: str, quality: DownloadQuality,
                   link: bool = False, screenshot: bool = False, model_name: str = None, provider_id: str = None,
                   _format: list = None, style: str = None, extras: str = None, video_understanding: bool = False,
-                  video_interval=0, grid_size=[]
+                  video_interval=0, grid_size=[], user_id: str = None, gemini_key: str = None
                   ):
 
     if not model_name or not provider_id:
-        raise HTTPException(status_code=400, detail="请选择模型和提供者")
+        raise HTTPException(status_code=400, detail="Choose a model and provider")
 
     def _execute_note_task():
+        # SENSEI: run with the signed-in user's Gemini key (this runs in a worker thread)
+        with acting_as(user_id, gemini_key):
+            return _generate()
+
+    def _generate():
         return NoteGenerator().generate(
             video_url=video_url,
             platform=platform,
@@ -157,6 +165,9 @@ def run_note_task(task_id: str, video_url: str, platform: str, quality: Download
     save_note_to_file(task_id, note)
 
     # 自动建立向量索引（用于 AI 问答），失败不影响笔记生成
+    # SENSEI: off unless SENSEI_AUTO_INDEX=true (the embedding model needs ~300 MB, too much for free hosts)
+    if not sensei_settings.auto_index_enabled():
+        return
     try:
         from app.services.vector_store import VectorStoreManager
         VectorStoreManager().index_task(task_id)
@@ -169,7 +180,7 @@ def delete_task(data: RecordRequest):
     try:
         # TODO: 待持久化完成
         # NoteGenerator().delete_note(video_id=data.video_id, platform=data.platform)
-        return R.success(msg='删除成功')
+        return R.success(msg='Deleted')
     except Exception as e:
         return R.error(msg=e)
 
@@ -187,12 +198,30 @@ async def upload(file: UploadFile = File(...)):
 
 
 @router.post("/generate_note")
-def generate_note(data: VideoRequest, background_tasks: BackgroundTasks):
+def generate_note(data: VideoRequest, background_tasks: BackgroundTasks, request: Request):
     try:
+        # SENSEI: each user runs on their own Gemini key. Regular users can't use the
+        # server's providers (they hold the owner's keys) or read local files.
+        user = request.state.sensei_user
+        gemini_key = accounts.gemini_key_for(user)
+        if not user.is_admin or not data.provider_id or data.provider_id == USER_PROVIDER_ID:
+            if not gemini_key:
+                return R.error(msg="Add your free Gemini API key first (Settings → Gemini key).", code=300201,
+                               data={"reason": "gemini_key_missing"})
+            data.provider_id = USER_PROVIDER_ID
+            data.model_name = AUTO_MODEL
+        if data.platform == "local" and not user.is_admin:
+            return R.error(msg="Local videos are not available on the web version.", code=403)
+        if data.task_id:
+            owner = accounts.task_owner(data.task_id)
+            if owner and owner != user.id and not user.is_admin:
+                return R.error(msg="Task not found", code=404)
+        sensei_job = data.style == "sensei" and data.platform == "youtube" and bool(gemini_key)
+
         # 就绪门禁：本地转写引擎（fast-whisper / mlx-whisper）必须等模型下载完才能跑视频，
         # 否则任务会卡在首次下载（慢 / OOM / 截断），用户只看到一个静默失败的任务。
         # 客户端已抓好字幕（prefetched_transcript）则不需要转写，跳过检查。
-        if not data.prefetched_transcript:
+        if not data.prefetched_transcript and not sensei_job:  # SENSEI: Gemini handles narration
             from app.services.transcriber_config_manager import TranscriberConfigManager
             readiness = TranscriberConfigManager().is_model_ready()
             if not readiness["ready"]:
@@ -225,6 +254,7 @@ def generate_note(data: VideoRequest, background_tasks: BackgroundTasks):
             # 正常新建任务
             task_id = str(uuid.uuid4())
 
+        accounts.record_task(task_id, user.id)  # SENSEI
         # 统一先写入 PENDING，表示已进入队列等待串行执行
         NoteGenerator()._update_status(task_id, TaskStatus.PENDING)
 
@@ -237,14 +267,20 @@ def generate_note(data: VideoRequest, background_tasks: BackgroundTasks):
 
         background_tasks.add_task(run_note_task, task_id, data.video_url, data.platform, data.quality, data.link,
                                   data.screenshot, data.model_name, data.provider_id, data.format, data.style,
-                                  data.extras, data.video_understanding, data.video_interval, data.grid_size)
+                                  data.extras, data.video_understanding, data.video_interval, data.grid_size,
+                                  user.id, gemini_key)
         return R.success({"task_id": task_id})
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.get("/task_status/{task_id}")
-def get_task_status(task_id: str):
+def get_task_status(task_id: str, request: Request):
+    # SENSEI: users only see their own notes
+    user = request.state.sensei_user
+    owner = accounts.task_owner(task_id)
+    if not user.is_admin and owner != user.id:
+        return R.error(msg="Task not found", code=404)
     status_path = os.path.join(NOTE_OUTPUT_DIR, f"{task_id}.status.json")
     result_path = os.path.join(NOTE_OUTPUT_DIR, f"{task_id}.json")
 
@@ -276,7 +312,7 @@ def get_task_status(task_id: str):
                 })
 
         if status == TaskStatus.FAILED.value:
-            return R.error(message or "任务失败", code=500)
+            return R.error(message or "The task failed", code=500)
 
         # 处理中状态
         return R.success({
@@ -303,21 +339,44 @@ def get_task_status(task_id: str):
     })
 
 
+def _public_http_url(url: str) -> bool:
+    """SENSEI: image_proxy needs no sign-in, so only allow http(s) URLs on public addresses."""
+    import ipaddress
+    import socket
+
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return False
+    try:
+        infos = socket.getaddrinfo(parsed.hostname, parsed.port or (443 if parsed.scheme == "https" else 80))
+    except socket.gaierror:
+        return False
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0])
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
+            return False
+    return True
+
+
 @router.get("/image_proxy")
 async def image_proxy(request: Request, url: str):
+    if not _public_http_url(url):
+        raise HTTPException(status_code=400, detail="URL not allowed")
     headers = {
         "Referer": "https://www.bilibili.com/",
         "User-Agent": request.headers.get("User-Agent", ""),
     }
 
     try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
+        async with httpx.AsyncClient(timeout=10.0, follow_redirects=False) as client:
             resp = await client.get(url, headers=headers)
 
             if resp.status_code != 200:
-                raise HTTPException(status_code=resp.status_code, detail="图片获取失败")
+                raise HTTPException(status_code=resp.status_code, detail="Could not fetch the image")
 
             content_type = resp.headers.get("Content-Type", "image/jpeg")
+            if not content_type.lower().startswith("image/"):  # SENSEI: images only
+                raise HTTPException(status_code=415, detail="Not an image")
             return StreamingResponse(
                 resp.aiter_bytes(),
                 media_type=content_type,

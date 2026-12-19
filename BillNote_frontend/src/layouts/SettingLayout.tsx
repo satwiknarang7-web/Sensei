@@ -7,7 +7,7 @@ import {
 import { Link, Outlet } from 'react-router-dom'
 import { SlidersHorizontal } from 'lucide-react'
 import React from 'react'
-import logo from '@/assets/icon.svg'
+import logo from '@/assets/sensei-logo.png'
 
 interface ISettingLayoutProps {
   Menu: React.ReactNode
@@ -29,18 +29,18 @@ const SettingLayout = ({ Menu }: ISettingLayoutProps) => {
               <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-2xl">
                 <img src={logo} alt="logo" className="h-full w-full object-contain" />
               </div>
-              <div className="text-2xl font-bold text-gray-800">BiliNote</div>
+              <div className="font-display text-2xl font-bold text-gray-800">Sensei</div>
             </div>
             <div>
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger>
-                    <Link to={'/'}>
+                    <Link to={'/app'}>
                       <SlidersHorizontal className="text-muted-foreground hover:text-primary cursor-pointer" />
                     </Link>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <span>返回首页</span>
+                    <span>Back to notes</span>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>

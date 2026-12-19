@@ -31,7 +31,7 @@ class GroqTranscriber(Transcriber, ABC):
         provider = ProviderService.get_provider_by_id('groq')
 
         if not provider:
-            raise Exception("Groq 供应商未配置,请配置以后使用。")
+            raise Exception("Groq is not set up. Add it as a provider first.")
         # build_openai_client 会校验 api_key 非空（空 key 会抛天书般的
         # `Illegal header value b'Bearer '`），并自动注入全局代理
         client = build_openai_client(

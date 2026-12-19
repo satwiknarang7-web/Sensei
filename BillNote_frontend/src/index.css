@@ -2,6 +2,61 @@
 @import 'tw-animate-css';
 
 @custom-variant dark (&:is(.dark *));
+
+/* SENSEI theme: ink on washi paper, vermilion seal accent.
+   Tailwind's blue/gray/neutral/slate palettes are remapped so BiliNote's existing
+   screens pick up the theme without touching every component. */
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Shippori Mincho', 'Noto Serif JP', Georgia, serif;
+  --font-display: 'Shippori Mincho', 'Noto Serif JP', Georgia, serif;
+
+  --color-paper: #f7f1e5;
+  --color-paper-deep: #efe5d2;
+  --color-ink: #1f1b16;
+  --color-seal: #c44230;
+
+  --color-blue-50: #fdf3f1;
+  --color-blue-100: #fbe4df;
+  --color-blue-200: #f6c7bd;
+  --color-blue-300: #eea091;
+  --color-blue-400: #e2735f;
+  --color-blue-500: #d4523b;
+  --color-blue-600: #c44230;
+  --color-blue-700: #a33526;
+  --color-blue-800: #862e23;
+  --color-blue-900: #6f2a22;
+
+  --color-neutral-50: #faf6ee;
+  --color-neutral-100: #f3ecdf;
+  --color-neutral-200: #e6dccb;
+  --color-neutral-300: #d3c6b0;
+  --color-neutral-400: #a99d88;
+  --color-neutral-500: #7d7262;
+  --color-neutral-600: #5f5649;
+  --color-neutral-700: #474036;
+  --color-neutral-800: #2f2a23;
+  --color-neutral-900: #1f1b16;
+
+  --color-gray-50: #faf6ee;
+  --color-gray-100: #f3ecdf;
+  --color-gray-200: #e6dccb;
+  --color-gray-300: #d3c6b0;
+  --color-gray-400: #a99d88;
+  --color-gray-500: #7d7262;
+  --color-gray-600: #5f5649;
+  --color-gray-700: #474036;
+  --color-gray-800: #2f2a23;
+  --color-gray-900: #1f1b16;
+
+  --color-slate-50: #faf6ee;
+  --color-slate-100: #f3ecdf;
+  --color-slate-200: #e6dccb;
+  --color-slate-500: #7d7262;
+  --color-slate-700: #474036;
+  --color-slate-900: #1f1b16;
+}
+
 html, body, #root {
   height: 100%;
   overflow: hidden;
@@ -14,47 +69,47 @@ html, body, #root {
 
 /* 修改滚动条的轨道颜色 */
 ::-webkit-scrollbar-track {
-  background-color: #f1f1f1; /* 轨道的背景颜色 */
+  background-color: #f3ecdf;
 }
 
 /* 修改滚动条的滑块颜色 */
 ::-webkit-scrollbar-thumb {
-  background-color: #888; /* 滑块的颜色 */
+  background-color: #d3c6b0;
   border-radius: 4px; /* 圆角 */
 }
 
 /* 当鼠标悬停时，修改滑块颜色 */
 ::-webkit-scrollbar-thumb:hover {
-  background-color: #555; /* 悬停时的颜色 */
+  background-color: #a99d88;
 }
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: #3c77fb;
-  --primary-light: #e0eeff;
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --background: #f7f1e5;
+  --foreground: #1f1b16;
+  --card: #fffaf1;
+  --card-foreground: #1f1b16;
+  --popover: #fffaf1;
+  --popover-foreground: #1f1b16;
+  --primary: #c44230;
+  --primary-light: #fbe4df;
+  --primary-foreground: #fffaf1;
+  --secondary: #efe5d2;
+  --secondary-foreground: #2f2a23;
+  --muted: #f3ecdf;
+  --muted-foreground: #7d7262;
+  --accent: #efe5d2;
+  --accent-foreground: #2f2a23;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: var(    --color-neutral-200);
-  --input: oklch(0.922 0 0);
-  --ring: #096dd9;
+  --border: #e6dccb;
+  --input: #ddd1bc;
+  --ring: #c44230;
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
+  --sidebar: #faf6ee;
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
   --sidebar-primary-foreground: oklch(0.985 0 0);
@@ -145,4 +200,30 @@ html, body, #root {
   body {
     @apply bg-background text-foreground;
   }
+}
+
+
+/* SENSEI: base typography and paper texture */
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+.sensei-paper {
+  background-color: var(--color-paper);
+  background-image:
+    radial-gradient(circle at 20% 10%, rgba(196, 66, 48, 0.04), transparent 40%),
+    radial-gradient(circle at 80% 90%, rgba(31, 27, 22, 0.04), transparent 45%);
+}
+.sensei-seal {
+  background: var(--color-seal);
+  color: #fffaf1;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.2) inset, 0 6px 18px -8px rgba(196, 66, 48, 0.6);
+}
+.sensei-brush-underline {
+  background-image: linear-gradient(transparent 62%, rgba(196, 66, 48, 0.22) 62%, rgba(196, 66, 48, 0.22) 88%, transparent 88%);
 }

@@ -32,9 +32,9 @@ import { useModelStore } from '@/store/modelStore'
 
 // ✅ Provider表单schema
 const ProviderSchema = z.object({
-  name: z.string().min(2, '名称不能少于 2 个字符'),
+  name: z.string().min(2, 'The name needs at least 2 characters'),
   apiKey: z.string().optional(),
-  baseUrl: z.string().url('必须是合法 URL'),
+  baseUrl: z.string().url('Enter a valid URL'),
   type: z.string(),
 })
 
@@ -42,7 +42,7 @@ type ProviderFormValues = z.infer<typeof ProviderSchema>
 
 // ✅ Model表单schema
 const ModelSchema = z.object({
-  modelName: z.string().min(1, '请选择或填写模型名称'),
+  modelName: z.string().min(1, 'Choose or enter a model name'),
 })
 
 type ModelFormValues = z.infer<typeof ModelSchema>
@@ -116,7 +116,7 @@ const ProviderForm = ({ isCreate = false }: { isCreate?: boolean }) => {
       }
       const models = await loadModelsById(id!)
       if(models){
-        console.log('🔧 模型列表:', models)
+        console.log('Model list:', models)
         setModels(models)
 
       }
@@ -125,28 +125,28 @@ const ProviderForm = ({ isCreate = false }: { isCreate?: boolean }) => {
     load()
   }, [id])
   const handelDelete=async (modelId)=>{
-    if (!window.confirm('确定要删除这个模型吗？')) return
+    if (!window.confirm('Delete this model?')) return
 
     try {
       const res = await deleteModelById(modelId)
-      console.log('🔧 删除结果:', res)
+      console.log('Delete result:', res)
 
-      toast.success('删除成功')
+      toast.success('Deleted')
 
     } catch (e) {
-      toast.error('删除异常')
+      toast.error('Could not delete')
     }
   }
   // 测试连通性
   const handleTest = async () => {
     const values = providerForm.getValues()
     if (!values.apiKey || !values.baseUrl) {
-      toast.error('请填写 API Key 和 Base URL')
+      toast.error('Enter the API key and base URL')
       return
     }
     try {
       if (!id){
-        toast.error('请先保存供应商信息')
+        toast.error('Save the provider first')
         return
       }
       setTesting(true)
@@ -154,11 +154,11 @@ const ProviderForm = ({ isCreate = false }: { isCreate?: boolean }) => {
              id
           })
 
-        toast.success('测试连通性成功 🎉')
+        toast.success('Connection works')
 
     } catch (error) {
 
-      toast.error(`连接失败: ${data.data.msg || '未知错误'}`)
+      toast.error(`Connection failed: ${data.data.msg || 'unknown error'}`)
       // toast.error('测试连通性异常')
     } finally {
       setTesting(false)
@@ -169,7 +169,7 @@ const ProviderForm = ({ isCreate = false }: { isCreate?: boolean }) => {
   const handleModelLoad = async () => {
     const values = providerForm.getValues()
     if (!values.apiKey || !values.baseUrl) {
-      toast.error('请先填写 API Key 和 Base URL')
+      toast.error('Enter the API key and base URL first')
       return
     }
     try {
@@ -177,13 +177,13 @@ const ProviderForm = ({ isCreate = false }: { isCreate?: boolean }) => {
       const res = await fetchModels(id!, { noCache: true }) // 这里稍后解释
       if (res.data.code === 0 && res.data.data.models.data.length > 0) {
         setModelOptions(res.data.data.models.data)
-        console.log('🔧 模型列表:', res.data.data)
-        toast.success('模型列表加载成功 🎉')
+        console.log('Model list:', res.data.data)
+        toast.success('Model list loaded')
       } else {
-        toast.error('未获取到模型列表')
+        toast.error('No models were returned')
       }
     } catch (error) {
-      toast.error('加载模型列表失败')
+      toast.error('Could not load the model list')
     } finally {
       setModelLoading(false) // ✅ 结束 loading
     }
@@ -193,11 +193,11 @@ const ProviderForm = ({ isCreate = false }: { isCreate?: boolean }) => {
   const onProviderSubmit = async (values: ProviderFormValues) => {
     if (isEditMode) {
       await updateProvider({ ...values, id: id! })
-      toast.success('更新供应商成功')
+      toast.success('Provider updated')
     } else {
        id = await addNewProvider({ ...values })
 
-      toast.success('新增供应商成功')
+      toast.success('Provider added')
     }
     // 刷新页面
 
@@ -205,11 +205,11 @@ const ProviderForm = ({ isCreate = false }: { isCreate?: boolean }) => {
 
   // 保存Model信息
   const onModelSubmit = async (values: ModelFormValues) => {
-    toast.success(`保存模型: ${values.modelName}`)
+    toast.success(`Saved model: ${values.modelName}`)
     await loadModelsById(id!)
   }
 
-  if (loading) return <div className="p-4">加载中...</div>
+  if (loading) return <div className="p-4">Loading…</div>
 
   return (
     <div className="flex flex-col gap-8 p-4">
@@ -220,11 +220,11 @@ const ProviderForm = ({ isCreate = false }: { isCreate?: boolean }) => {
           className="flex max-w-xl flex-col gap-4"
         >
           <div className="text-lg font-bold">
-            {isEditMode ? '编辑模型供应商' : '新增模型供应商'}
+            {isEditMode ? 'Edit model provider' : 'Add model provider'}
           </div>
           {!isBuiltIn && (
             <div className="text-sm text-red-500 italic">
-              自定义模型供应商需要确保兼容 OpenAI SDK
+              A custom provider must be compatible with the OpenAI SDK
             </div>
           )}
           <FormField
@@ -232,7 +232,7 @@ const ProviderForm = ({ isCreate = false }: { isCreate?: boolean }) => {
             name="name"
             render={({ field }) => (
               <FormItem className="flex items-center gap-4">
-                <FormLabel className="w-24 text-right">名称</FormLabel>
+                <FormLabel className="w-24 text-right">Name</FormLabel>
                 <FormControl>
                   <Input {...field} disabled={isBuiltIn} className="flex-1" />
                 </FormControl>
@@ -258,12 +258,12 @@ const ProviderForm = ({ isCreate = false }: { isCreate?: boolean }) => {
             name="baseUrl"
             render={({ field }) => (
               <FormItem className="flex items-center gap-4">
-                <FormLabel className="w-24 text-right">API地址</FormLabel>
+                <FormLabel className="w-24 text-right">API URL</FormLabel>
                 <FormControl>
                   <Input {...field} className="flex-1" />
                 </FormControl>
                 <Button type="button" onClick={handleTest} variant="ghost" disabled={testing}>
-                  {testing ? '测试中...' : '测试连通性'}
+                  {testing ? 'Testing…' : 'Test connection'}
                 </Button>
                 <FormMessage />
               </FormItem>
@@ -274,7 +274,7 @@ const ProviderForm = ({ isCreate = false }: { isCreate?: boolean }) => {
             name="type"
             render={({ field }) => (
               <FormItem className="flex items-center gap-4">
-                <FormLabel className="w-24 text-right">类型</FormLabel>
+                <FormLabel className="w-24 text-right">Type</FormLabel>
                 <FormControl>
                   <Input {...field} disabled className="flex-1" />
                 </FormControl>
@@ -284,7 +284,7 @@ const ProviderForm = ({ isCreate = false }: { isCreate?: boolean }) => {
           />
           <div className="pt-2">
             <Button type="submit" disabled={!providerForm.formState.isDirty}>
-              {isEditMode ? '保存修改' : '保存创建'}
+              {isEditMode ? 'Save changes' : 'Create'}
             </Button>
           </div>
         </form>
@@ -293,10 +293,10 @@ const ProviderForm = ({ isCreate = false }: { isCreate?: boolean }) => {
       {/* 模型信息表单 */}
       <div className="flex max-w-xl flex-col gap-4">
         <div className="flex flex-col gap-2">
-          <span className="font-bold">模型列表</span>
+          <span className="font-bold">Models</span>
           <div className={'flex flex-col gap-2 rounded bg-[#FEF0F0] p-2.5'}>
-            <h2 className={'font-bold'}>注意!</h2>
-            <span>请确保已经保存供应商信息,以及通过测试连通性.</span>
+            <h2 className={'font-bold'}>Note</h2>
+            <span>Save the provider and pass the connection test first.</span>
           </div>
           <ModelSelector providerId={id!} />
 
@@ -307,7 +307,7 @@ const ProviderForm = ({ isCreate = false }: { isCreate?: boolean }) => {
           {/*</datalist>*/}
         </div>
         <div className="flex flex-col gap-2">
-          <span className="font-bold">已启用模型</span>
+          <span className="font-bold">Enabled models</span>
           <div className={'flex flex-wrap gap-2 rounded  p-2.5'}>
             {
               models && models.map(model => {

@@ -29,7 +29,7 @@ export default function Monitor() {
             setStatus(data)
             setLastUpdated(new Date())
         } catch (err) {
-            setError('无法连接到后端服务')
+            setError('Cannot reach the backend')
             setStatus(null)
         } finally {
             setLoading(false)
@@ -49,9 +49,9 @@ export default function Monitor() {
             className={ok ? 'bg-green-500 hover:bg-green-600' : ''}
         >
             {ok ? (
-                <><CheckCircle2 className="mr-1 h-3 w-3" />{label || '正常'}</>
+                <><CheckCircle2 className="mr-1 h-3 w-3" />{label || 'OK'}</>
             ) : (
-                <><XCircle className="mr-1 h-3 w-3" />{label || '异常'}</>
+                <><XCircle className="mr-1 h-3 w-3" />{label || 'Problem'}</>
             )}
         </Badge>
     )
@@ -62,15 +62,15 @@ export default function Monitor() {
                 {/* Header */}
                 <div className="mb-8 flex items-center justify-between">
                     <div>
-                        <h1 className="text-2xl font-bold">部署监控</h1>
+                        <h1 className="text-2xl font-bold">System status</h1>
                         <p className="text-muted-foreground text-sm">
-                            实时监控系统各组件运行状态
+                            Live status of each part of the system
                         </p>
                     </div>
                     <div className="flex items-center gap-4">
                         {lastUpdated && (
                             <span className="text-muted-foreground text-xs">
-                                最后更新: {lastUpdated.toLocaleTimeString()}
+                                Last updated: {lastUpdated.toLocaleTimeString()}
                             </span>
                         )}
                         <Button
@@ -84,7 +84,7 @@ export default function Monitor() {
                             ) : (
                                 <RefreshCw className="mr-2 h-4 w-4" />
                             )}
-                            刷新
+                            Refresh
                         </Button>
                     </div>
                 </div>
@@ -102,26 +102,26 @@ export default function Monitor() {
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-lg font-medium">
                                 <Server className="mr-2 inline h-5 w-5 text-blue-500" />
-                                后端 FastAPI
+                                Backend (FastAPI)
                             </CardTitle>
-                            {status && <StatusBadge ok={status.backend.status === 'running'} label="运行中" />}
+                            {status && <StatusBadge ok={status.backend.status === 'running'} label="Running" />}
                         </CardHeader>
                         <CardContent>
                             {loading && !status ? (
                                 <div className="flex items-center gap-2 text-gray-500">
                                     <Loader2 className="h-4 w-4 animate-spin" />
-                                    加载中...
+                                    Loading…
                                 </div>
                             ) : status ? (
                                 <div className="space-y-2 text-sm">
                                     <div className="flex justify-between">
-                                        <span className="text-muted-foreground">状态:</span>
+                                        <span className="text-muted-foreground">Status:</span>
                                         <span className={status.backend.status === 'running' ? 'font-medium text-green-600' : 'font-medium text-red-600'}>
-                                            {status.backend.status === 'running' ? '运行中' : status.backend.status}
+                                            {status.backend.status === 'running' ? 'Running' : status.backend.status}
                                         </span>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span className="text-muted-foreground">端口:</span>
+                                        <span className="text-muted-foreground">Port:</span>
                                         <span className="font-mono">{status.backend.port}</span>
                                     </div>
                                 </div>
@@ -136,13 +136,13 @@ export default function Monitor() {
                                 <Cpu className="mr-2 inline h-5 w-5 text-green-500" />
                                 CUDA GPU
                             </CardTitle>
-                            {status && <StatusBadge ok={status.cuda.available} label={status.cuda.available ? '已启用' : '未启用'} />}
+                            {status && <StatusBadge ok={status.cuda.available} label={status.cuda.available ? 'Enabled' : 'Off'} />}
                         </CardHeader>
                         <CardContent>
                             {loading && !status ? (
                                 <div className="flex items-center gap-2 text-gray-500">
                                     <Loader2 className="h-4 w-4 animate-spin" />
-                                    加载中...
+                                    Loading…
                                 </div>
                             ) : status ? (
                                 <div className="space-y-2 text-sm">
@@ -153,13 +153,13 @@ export default function Monitor() {
                                                 <span className="font-medium">{status.cuda.gpu_name}</span>
                                             </div>
                                             <div className="flex justify-between">
-                                                <span className="text-muted-foreground">CUDA 版本:</span>
+                                                <span className="text-muted-foreground">CUDA version:</span>
                                                 <span className="font-mono">{status.cuda.version}</span>
                                             </div>
                                         </>
                                     ) : (
                                         <div className="text-muted-foreground">
-                                            CUDA 不可用，将使用 CPU 模式
+                                            CUDA is not available; using the CPU
                                         </div>
                                     )}
                                 </div>
@@ -172,35 +172,35 @@ export default function Monitor() {
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-lg font-medium">
                                 <AudioLines className="mr-2 inline h-5 w-5 text-purple-500" />
-                                Whisper 模型
+                                Whisper model
                             </CardTitle>
                             {status && (() => {
                                 const isLocal = status.whisper.transcriber_type === 'fast-whisper' || status.whisper.transcriber_type === 'mlx-whisper'
-                                if (!isLocal) return <StatusBadge ok={true} label="在线引擎" />
-                                return <StatusBadge ok={status.whisper.downloaded} label={status.whisper.downloaded ? '已下载' : '未下载'} />
+                                if (!isLocal) return <StatusBadge ok={true} label="Online engine" />
+                                return <StatusBadge ok={status.whisper.downloaded} label={status.whisper.downloaded ? 'Downloaded' : 'Not downloaded'} />
                             })()}
                         </CardHeader>
                         <CardContent>
                             {loading && !status ? (
                                 <div className="flex items-center gap-2 text-gray-500">
                                     <Loader2 className="h-4 w-4 animate-spin" />
-                                    加载中...
+                                    Loading…
                                 </div>
                             ) : status ? (
                                 <div className="space-y-2 text-sm">
                                     <div className="flex justify-between">
-                                        <span className="text-muted-foreground">模型大小:</span>
+                                        <span className="text-muted-foreground">Model size:</span>
                                         <span className="font-medium">{status.whisper.model_size}</span>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span className="text-muted-foreground">转写引擎:</span>
+                                        <span className="text-muted-foreground">Engine:</span>
                                         <span className="font-mono">{status.whisper.transcriber_type}</span>
                                     </div>
                                     {(status.whisper.transcriber_type === 'fast-whisper' || status.whisper.transcriber_type === 'mlx-whisper') && (
                                         <div className="flex justify-between">
-                                            <span className="text-muted-foreground">本地下载:</span>
+                                            <span className="text-muted-foreground">Local download:</span>
                                             <span className={status.whisper.downloaded ? 'font-medium text-green-600' : 'font-medium text-amber-600'}>
-                                                {status.whisper.downloaded ? '已就绪' : '未下载（首次转写会触发下载）'}
+                                                {status.whisper.downloaded ? 'Ready' : 'Not downloaded (downloads on first use)'}
                                             </span>
                                         </div>
                                     )}
@@ -216,25 +216,25 @@ export default function Monitor() {
                                 <Film className="mr-2 inline h-5 w-5 text-orange-500" />
                                 FFmpeg
                             </CardTitle>
-                            {status && <StatusBadge ok={status.ffmpeg.available} label={status.ffmpeg.available ? '可用' : '不可用'} />}
+                            {status && <StatusBadge ok={status.ffmpeg.available} label={status.ffmpeg.available ? 'Available' : 'Missing'} />}
                         </CardHeader>
                         <CardContent>
                             {loading && !status ? (
                                 <div className="flex items-center gap-2 text-gray-500">
                                     <Loader2 className="h-4 w-4 animate-spin" />
-                                    加载中...
+                                    Loading…
                                 </div>
                             ) : status ? (
                                 <div className="space-y-2 text-sm">
                                     <div className="flex justify-between">
-                                        <span className="text-muted-foreground">状态:</span>
+                                        <span className="text-muted-foreground">Status:</span>
                                         <span className={status.ffmpeg.available ? 'font-medium text-green-600' : 'font-medium text-red-600'}>
-                                            {status.ffmpeg.available ? '已安装' : '未安装'}
+                                            {status.ffmpeg.available ? 'Installed' : 'Not installed'}
                                         </span>
                                     </div>
                                     {!status.ffmpeg.available && (
                                         <div className="text-xs text-red-500">
-                                            请安装 FFmpeg 并添加到系统 PATH
+                                            Install FFmpeg and add it to the system PATH
                                         </div>
                                     )}
                                 </div>
@@ -245,7 +245,7 @@ export default function Monitor() {
 
                 {/* Footer Info */}
                 <div className="mt-8 text-center text-xs text-gray-400">
-                    状态每 30 秒自动刷新
+                    Refreshes every 30 seconds
                 </div>
             </div>
         </ScrollArea>

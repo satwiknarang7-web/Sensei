@@ -41,7 +41,7 @@ def add_provider(data: ProviderRequest):
             logo=data.logo,
             type_=data.type
         )
-        return R.success(msg='添加模型供应商成功',data=res)
+        return R.success(msg='Model provider added',data=res)
     except Exception as e:
         return R.error(msg=e)
 
@@ -77,16 +77,16 @@ def update_provider(data: ProviderUpdateRequest):
             field is None
             for field in [data.name, data.api_key, data.base_url, data.logo, data.type,data.enabled]
         ):
-            return R.error(msg='请至少填写一个参数')
+            return R.error(msg='Fill in at least one field')
 
         updated_provider =ProviderService.update_provider(
             id=data.id,
             data=dict(data)
         )
         if updated_provider:
-            return R.success(msg='更新模型供应商成功', data=updated_provider)
+            return R.success(msg='Model provider updated', data=updated_provider)
         else:
-            return R.error(msg='更新模型供应商失败')
+            return R.error(msg='Could not update the model provider')
     except Exception as e:
         print(e)
         return R.error(msg=str(e))
@@ -94,4 +94,4 @@ def update_provider(data: ProviderUpdateRequest):
 @router.post('/connect_test')
 def gpt_connect_test(data: TestRequest):
     ModelService().connect_test(data.id, model=data.model)
-    return R.success(msg='连接成功')
+    return R.success(msg='Connection works')

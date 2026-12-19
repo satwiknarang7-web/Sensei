@@ -18,6 +18,7 @@ import { generateNote } from '@/services/note.ts'
 import { uploadFile } from '@/services/upload.ts'
 import { useTaskStore } from '@/store/taskStore'
 import { useModelStore } from '@/store/modelStore'
+import { useAuthStore } from '@/store/authStore'
 import {
   Tooltip,
   TooltipContent,
@@ -138,7 +139,13 @@ const NoteForm = () => {
   /* ---- 全局状态 ---- */
   const { addPendingTask, currentTaskId, setCurrentTask, getCurrentTask, retryTask } =
     useTaskStore()
-  const { loadEnabledModels, modelList, showFeatureHint, setShowFeatureHint } = useModelStore()
+  const { loadEnabledModels, modelList: adminModelList, showFeatureHint, setShowFeatureHint } = useModelStore()
+  // SENSEI: students run on their own Gemini key ("auto" picks the best free model).
+  // Only the owner can choose among the server's providers.
+  const isAdmin = useAuthStore(s => !!s.user?.is_admin)
+  const modelList = isAdmin
+    ? adminModelList
+    : [{ id: 'sensei-gemini', model_name: 'auto', provider_id: 'sensei-gemini' } as any]
 
   /* ---- 表单 ---- */
   const form = useForm<NoteFormValues>({
@@ -165,10 +172,8 @@ const NoteForm = () => {
   };
   /* ---- 副作用 ---- */
   useEffect(() => {
-    loadEnabledModels()
-
-    return
-  }, [])
+    if (isAdmin) loadEnabledModels()
+  }, [isAdmin])
   useEffect(() => {
     if (!currentTask) return
     const { formData } = currentTask
@@ -213,7 +218,7 @@ const NoteForm = () => {
         cb(data.url)
         setUploadSuccess(true)
     } catch (err) {
-      console.error('上传失败:', err)
+      console.error('Upload failed:', err)
       // message.error('上传失败，请重试')
     } finally {
       setIsUploading(false)
@@ -226,7 +231,8 @@ const NoteForm = () => {
       ...values,
       video_url:
         values.platform === 'local' ? values.video_url : withScheme(values.video_url || ''),
-      provider_id: modelList.find(m => m.model_name === values.model_name)!.provider_id,
+      provider_id:
+        modelList.find(m => m.model_name === values.model_name)?.provider_id || 'sensei-gemini',
       task_id: currentTaskId || '',
     }
     if (currentTaskId) {
@@ -252,11 +258,11 @@ const NoteForm = () => {
         return
       }
       // 其余错误：axios 拦截器已经弹过 toast，这里只兜底不让 promise 变成未处理 rejection
-      console.error('提交任务失败：', e)
+      console.error('Could not submit the task:', e)
     }
   }
   const onInvalid = (errors: FieldErrors<NoteFormValues>) => {
-    console.warn('表单校验失败：', errors)
+    console.warn('Form check failed:', errors)
     // message.error('请完善所有必填项后再提交')
   }
   const handleCreateNew = () => {
@@ -318,7 +324,7 @@ const NoteForm = () => {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {videoPlatforms?.map(p => (
+                      {videoPlatforms?.filter(p => isAdmin || p.value !== 'local').map(p => (
                         <SelectItem key={p.value} value={p.value}>
                           <div className="flex items-center justify-center gap-2">
                             <div className="h-4 w-4">{p.logo()}</div>
@@ -399,9 +405,14 @@ const NoteForm = () => {
           />
           <div className="grid grid-cols-2 gap-2">
             {/* 模型选择 */}
-            {
-
-             modelList.length>0?(     <FormField
+            {!isAdmin ? (
+              <FormItem>
+                <SectionHeader title="AI model" tip="Runs on your own free Gemini key" />
+                <div className="flex h-9 items-center rounded-md border border-neutral-200 bg-white px-3 text-sm text-neutral-600">
+                  Gemini (your key)
+                </div>
+              </FormItem>
+            ) : modelList.length>0?(     <FormField
                className="w-full"
                control={form.control}
                name="model_name"
@@ -410,7 +421,7 @@ const NoteForm = () => {
                    <SectionHeader title="AI model" tip="Gemini is set up automatically when GEMINI_API_KEY is configured" />
                    <Select
                      onOpenChange={()=>{
-                       loadEnabledModels()
+                       if (isAdmin) loadEnabledModels()
                      }}
                      value={field.value}
                      onValueChange={field.onChange}

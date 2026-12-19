@@ -130,3 +130,4 @@ zopfli==0.2.3.post1
 psycopg2-binary>=2.9.9
 google-genai>=1.20.0
 setuptools<81  # SENSEI: ctranslate2 (faster-whisper) still imports pkg_resources
+cryptography>=42  # SENSEI: encrypts users' Gemini keys

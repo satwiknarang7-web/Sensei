@@ -32,7 +32,7 @@ export const generateNote = async (data: {
 
     return response
   } catch (e: any) {
-    console.error('❌ 请求出错', e)
+    console.error('Request failed', e)
 
     // 错误提示
     // toast.error('Note generation failed. Please try again.')
@@ -54,7 +54,7 @@ export const delete_task = async ({ video_id, platform }) => {
       return res
   } catch (e) {
     toast.error('Could not delete the notes')
-    console.error('❌ 删除任务失败:', e)
+    console.error('Could not delete the task:', e)
     throw e
   }
 }
@@ -65,7 +65,7 @@ export const get_task_status = async (task_id: string) => {
 
     return await request.get('/task_status/' + task_id)
   } catch (e) {
-    console.error('❌ 请求出错', e)
+    console.error('Request failed', e)
 
     // 错误提示
     toast.error('Note generation failed. Please try again.')

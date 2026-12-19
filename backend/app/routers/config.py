@@ -30,7 +30,7 @@ class CookieUpdateRequest(BaseModel):
 def get_cookie(platform: str):
     cookie = cookie_manager.get(platform)
     if not cookie:
-        return R.success(msg='未找到Cookies')
+        return R.success(msg='No cookies found')
     return R.success(
         data={"platform": platform, "cookie": cookie}
     )
@@ -49,11 +49,11 @@ class TranscriberConfigRequest(BaseModel):
 
 
 AVAILABLE_TRANSCRIBER_TYPES = [
-    {"value": "fast-whisper", "label": "Faster Whisper（本地）"},
-    {"value": "bcut", "label": "必剪（在线）"},
-    {"value": "kuaishou", "label": "快手（在线）"},
-    {"value": "groq", "label": "Groq（在线）"},
-    {"value": "mlx-whisper", "label": "MLX Whisper（仅macOS）"},
+    {"value": "fast-whisper", "label": "Faster Whisper (local)"},
+    {"value": "bcut", "label": "Bcut (online)"},
+    {"value": "kuaishou", "label": "Kuaishou (online)"},
+    {"value": "groq", "label": "Groq (online)"},
+    {"value": "mlx-whisper", "label": "MLX Whisper (macOS only)"},
 ]
 
 WHISPER_MODEL_SIZES = ["tiny", "base", "small", "medium", "large-v3", "large-v3-turbo"]
@@ -98,7 +98,7 @@ def add_whisper_model(data: WhisperCustomModelRequest):
         custom = get_registry().add_custom_model(data.name, data.target)
     except ValueError as e:
         return R.error(msg=str(e))
-    return R.success(data={"custom": custom}, msg="已添加自定义模型")
+    return R.success(data={"custom": custom}, msg="Custom model added")
 
 
 @router.delete("/whisper_models/{name}")
@@ -106,7 +106,7 @@ def delete_whisper_model(name: str):
     """删除自定义 whisper 模型映射（不会删除已下载的模型文件）。"""
     from app.transcriber.whisper_models import get_registry
     custom = get_registry().remove_custom_model(name)
-    return R.success(data={"custom": custom}, msg="已删除自定义模型")
+    return R.success(data={"custom": custom}, msg="Custom model deleted")
 
 
 @router.post("/transcriber_config")
@@ -264,10 +264,10 @@ def _friendly_download_error(e: Exception) -> str:
         endpoint = os.getenv("HF_ENDPOINT", "https://huggingface.co")
         return (
             f"{raw}\n"
-            f"——连不上模型仓库（当前 HF_ENDPOINT={endpoint}）。可尝试："
-            f"1) 在「设置」里配置可用代理；"
-            f"2) 设置环境变量 HF_ENDPOINT 切换镜像（国内可用 https://hf-mirror.com）；"
-            f"3) 确认容器能访问外网/镜像站后重试。"
+            f"Could not reach the model hub (HF_ENDPOINT={endpoint}). Try: "
+            f"1) set a working proxy in Settings; "
+            f"2) point the HF_ENDPOINT environment variable at a mirror; "
+            f"3) make sure the server can reach the internet, then retry."
         )
     return raw
 
@@ -304,7 +304,7 @@ def _do_download_whisper(model_size: str):
             if ok:
                 dl_state.mark_done(model_size)
             else:
-                msg = f"本地模型路径 {target} 下没有 model.bin，无法使用"
+                msg = f"The local model folder {target} has no model.bin, so it cannot be used"
                 logger.warning(f"本地模型 {model_size}：{msg}")
                 dl_state.mark_failed(model_size, msg)
             return
@@ -374,23 +374,23 @@ def download_transcriber_model(data: ModelDownloadRequest, background_tasks: Bac
     if data.transcriber_type == "mlx-whisper":
         # mlx 只认内置档位（mlx-community 的固定映射）
         if data.model_size not in WHISPER_MODEL_SIZES:
-            return R.error(msg=f"MLX 不支持的模型大小: {data.model_size}")
+            return R.error(msg=f"MLX does not support model size {data.model_size}")
         if platform.system() != "Darwin":
-            return R.error(msg="MLX Whisper 仅支持 macOS")
+            return R.error(msg="MLX Whisper only works on macOS")
         key = f"mlx-{data.model_size}"
         if dl_state.is_downloading(key):
-            return R.success(msg="模型正在下载中")
+            return R.success(msg="The model is downloading")
         background_tasks.add_task(_do_download_mlx_whisper, data.model_size)
     else:
         # fast-whisper：内置档位 / 自定义 repo_id / 本地路径都允许
         from app.transcriber.whisper_models import get_registry
         if not get_registry().is_known(data.model_size):
-            return R.error(msg=f"不支持的模型: {data.model_size}（请先在自定义模型中登记）")
+            return R.error(msg=f"Unknown model {data.model_size} (register it under Custom models first)")
         if dl_state.is_downloading(data.model_size):
-            return R.success(msg="模型正在下载中")
+            return R.success(msg="The model is downloading")
         background_tasks.add_task(_do_download_whisper, data.model_size)
 
-    return R.success(msg="模型下载已开始")
+    return R.success(msg="Model download started")
 
 
 @router.get("/sys_health")

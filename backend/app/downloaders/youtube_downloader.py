@@ -116,7 +116,7 @@ class YoutubeDownloader(Downloader, ABC):
             video_path = os.path.join(output_dir, f"{video_id}.mp4")
 
         if not os.path.exists(video_path):
-            raise FileNotFoundError(f"视频文件未找到: {video_path}")
+            raise FileNotFoundError(f"Video file not found: {video_path}")
 
         return video_path
 

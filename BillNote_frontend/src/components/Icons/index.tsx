@@ -10,7 +10,7 @@ const AILogo = ({ name, style = 'Color', size = 24 }: AILogoProps) => {
     const Icon = name ? Icons[name as keyof typeof Icons] : undefined;
     if (!Icon) {
         if (name && name !== 'custom') {
-            console.warn(`AILogo: 未匹配到图标，使用占位: ${name}`);
+            console.warn(`AILogo: no icon for ${name}; using a placeholder`);
         }
         return <span style={{ fontSize: size }}>🚫</span>;
     }

@@ -39,6 +39,7 @@ from app.utils.video_reader import VideoReader
 from app.sensei.markers import replace_figure_markers  # SENSEI
 from app.sensei.pipeline import is_sensei_job, run_visuals, youtube_meta_fallback  # SENSEI
 from app.sensei.usage import DailyVideoLimitReached  # SENSEI
+from app.sensei.user_llm import resolve_provider  # SENSEI
 
 # ------------------ 环境变量与全局配置 ------------------
 
@@ -305,7 +306,7 @@ class NoteGenerator:
         """
         if self.transcriber_type not in _transcribers:
             logger.error(f"未找到支持的转写器：{self.transcriber_type}")
-            raise Exception(f"不支持的转写器：{self.transcriber_type}")
+            raise Exception(f"Unsupported transcriber: {self.transcriber_type}")
 
         logger.info(f"使用转写器：{self.transcriber_type}")
         return get_transcriber(
@@ -320,7 +321,7 @@ class NoteGenerator:
         :param provider_id: 供应商 ID
         :return: GPT 实例
         """
-        provider = ProviderService.get_provider_by_id(provider_id)
+        provider, model_name = resolve_provider(provider_id, model_name)  # SENSEI: per-user Gemini key
         if not provider:
             logger.error(f"[get_gpt] 未找到模型供应商: provider_id={provider_id}")
             raise ProviderError(code=ProviderErrorEnum.NOT_FOUND,message=ProviderErrorEnum.NOT_FOUND.message)

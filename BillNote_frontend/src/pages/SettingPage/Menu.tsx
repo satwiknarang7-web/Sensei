@@ -2,7 +2,6 @@ import {
   BotMessageSquare,
   Captions,
   HardDriveDownload,
-  Info,
   Activity,
 } from 'lucide-react'
 import MenuBar, { IMenuProps } from '@/pages/SettingPage/components/menuBar.tsx'
@@ -39,12 +38,6 @@ const Menu = () => {
       name: 'System status',
       icon: <Activity />,
       path: '/settings/monitor',
-    },
-    {
-      id: 'about',
-      name: 'About',
-      icon: <Info />,
-      path: '/settings/about',
     },
     // {
     //   id: 'other',

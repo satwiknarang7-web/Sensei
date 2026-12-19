@@ -1,7 +1,8 @@
-"""Daily counter for YouTube video seconds sent to Gemini (free tier: 8 h/day).
+"""Daily counter for YouTube video seconds sent to Gemini (free tier: 8 h/day per key).
 
-Stored in config/sensei_usage.json, which file_sync keeps in the database.
-The free tier's day resets at midnight Pacific time.
+Counted per user, since each user has their own Gemini key. Stored in
+config/sensei_usage.json, which file_sync keeps in the database. The free tier's
+day resets at midnight Pacific time.
 """
 
 import json
@@ -11,6 +12,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from app.sensei import settings
+from app.sensei.context import current_user_id
 
 USAGE_FILE = Path("config/sensei_usage.json")
 _lock = threading.Lock()
@@ -31,8 +33,13 @@ def _load() -> dict:
         return {}
 
 
-def used_today() -> int:
-    return int(_load().get(_today(), 0))
+def _who(user_id=None) -> str:
+    return user_id or current_user_id() or "server"
+
+
+def used_today(user_id=None) -> int:
+    day = _load().get(_today(), {})
+    return int(day.get(_who(user_id), 0)) if isinstance(day, dict) else 0
 
 
 def check_and_add(seconds: int) -> None:
@@ -41,12 +48,17 @@ def check_and_add(seconds: int) -> None:
     with _lock:
         data = _load()
         today = _today()
-        used = int(data.get(today, 0))
+        day = data.get(today, {})
+        if not isinstance(day, dict):
+            day = {}
+        who = _who()
+        used = int(day.get(who, 0))
         if limit > 0 and used + max(0, seconds) > limit:
             raise DailyVideoLimitReached(
                 f"Today's free Gemini video allowance is used up ({used // 60} of {limit // 60} minutes). "
                 "It resets at midnight Pacific time."
             )
-        data = {today: used + max(0, seconds)}  # keep only today
+        day[who] = used + max(0, seconds)
+        data = {today: day}  # keep only today
         USAGE_FILE.parent.mkdir(parents=True, exist_ok=True)
         USAGE_FILE.write_text(json.dumps(data), encoding="utf-8")

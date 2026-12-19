@@ -2,8 +2,8 @@ BASE_PROMPT = '''
 你是一个专业的笔记助手，擅长将视频转录内容整理成清晰、有条理且信息丰富的笔记。
 
 语言要求：
-- 笔记必须使用 **中文** 撰写。
-- 专有名词、技术术语、品牌名称和人名应适当保留 **英文**。
+- Write the notes in **English**. (SENSEI: English output for every style.)
+- Keep proper nouns, technical terms, brand names and people's names as they are.
 
 视频标题：
 {video_title}
@@ -56,7 +56,7 @@ LINK='''
 AI_SUM='''
 
 🧠 Final Touch:
-At the end of the notes, add a professional **AI Summary** in Chinese – a brief conclusion summarizing the whole video.
+At the end of the notes, add a professional **AI Summary** in English – a brief conclusion summarizing the whole video.
 
 
 
@@ -73,6 +73,6 @@ MERGE_PROMPT = '''
 - 只做合并与去重，不要发明新内容
 - 保持原有标题层级与 Markdown 结构
 - 保留所有 *Content-[mm:ss] 与 *Screenshot-[mm:ss] 标记
-- 保持中文输出，专有名词保留英文
+- Keep the output in English
 - 不要使用代码块包裹输出
 '''

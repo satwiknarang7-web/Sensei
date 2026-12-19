@@ -43,5 +43,5 @@ class VideoRequest(BaseModel):
     @field_validator("url")
     def validate_video_url(cls, v):
         if not is_supported_video_url(str(v)):
-            raise ValueError("暂不支持该视频平台或链接格式无效")
+            raise ValueError("This video site is not supported, or the link is not valid")
         return v

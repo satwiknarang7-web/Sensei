@@ -79,7 +79,7 @@ def get_kuaishou_transcriber():
 def get_mlx_whisper_transcriber(model_size="base"):
     if not MLX_WHISPER_AVAILABLE:
         logger.warning("MLX Whisper 不可用，请确保在 Apple 平台且已安装 mlx_whisper")
-        raise ImportError("MLX Whisper 不可用")
+        raise ImportError("MLX Whisper is not available")
     return _init_transcriber(TranscriberType.MLX_WHISPER, MLXWhisperTranscriber, model_size=model_size)
 
 # 通用入口

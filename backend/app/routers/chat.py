@@ -1,4 +1,8 @@
-from fastapi import APIRouter, BackgroundTasks
+from fastapi import APIRouter, BackgroundTasks, Request
+
+from app.sensei import accounts  # SENSEI
+from app.sensei.context import acting_as  # SENSEI
+from app.sensei.user_llm import AUTO_MODEL, USER_PROVIDER_ID  # SENSEI
 from pydantic import BaseModel
 
 from app.services.chat_service import chat as chat_service
@@ -27,8 +31,13 @@ class AskRequest(BaseModel):
     task_id: str
     question: str
     history: list[ChatMessage] = []
-    provider_id: str
-    model_name: str
+    provider_id: str = ""
+    model_name: str = ""
+
+
+def _owns(request: Request, task_id: str) -> bool:
+    user = request.state.sensei_user
+    return bool(user) and (user.is_admin or accounts.task_owner(task_id) == user.id)
 
 
 def _do_index(task_id: str):
@@ -45,25 +54,29 @@ def _do_index(task_id: str):
 
 
 @router.post("/chat/index")
-def index_task(data: IndexRequest, background_tasks: BackgroundTasks):
+def index_task(data: IndexRequest, background_tasks: BackgroundTasks, request: Request):
     """触发后台索引，立即返回。"""
+    if not _owns(request, data.task_id):
+        return R.error(msg="Task not found", code=404)
     if _index_status.get(data.task_id) == "indexing":
-        return R.success(msg="正在索引中")
+        return R.success(msg="Indexing")
 
     # 如果已经索引过，直接返回
     store = VectorStoreManager()
     if store.is_indexed(data.task_id):
         _index_status[data.task_id] = "indexed"
-        return R.success(msg="已完成索引")
+        return R.success(msg="Indexing finished")
 
     _index_status[data.task_id] = "indexing"
     background_tasks.add_task(_do_index, data.task_id)
-    return R.success(msg="开始索引")
+    return R.success(msg="Indexing started")
 
 
 @router.get("/chat/status")
-def chat_status(task_id: str):
+def chat_status(task_id: str, request: Request):
     """返回索引状态：idle / indexing / indexed / failed。"""
+    if not _owns(request, task_id):
+        return R.error(msg="Task not found", code=404)
     try:
         # 优先检查内存状态
         status = _index_status.get(task_id)
@@ -82,20 +95,31 @@ def chat_status(task_id: str):
 
 
 @router.post("/chat/ask")
-def ask_question(data: AskRequest):
+def ask_question(data: AskRequest, request: Request):
     """基于笔记内容的 RAG 问答。"""
+    # SENSEI: users ask with their own Gemini key, about their own notes only
+    user = request.state.sensei_user
+    if not _owns(request, data.task_id):
+        return R.error(msg="Task not found", code=404)
+    gemini_key = accounts.gemini_key_for(user)
+    provider_id, model_name = data.provider_id, data.model_name
+    if not user.is_admin or not provider_id or provider_id == USER_PROVIDER_ID:
+        if not gemini_key:
+            return R.error(msg="Add your free Gemini API key first (Settings → Gemini key).")
+        provider_id, model_name = USER_PROVIDER_ID, AUTO_MODEL
     try:
         history = [{"role": m.role, "content": m.content} for m in data.history]
-        result = chat_service(
-            task_id=data.task_id,
-            question=data.question,
-            history=history,
-            provider_id=data.provider_id,
-            model_name=data.model_name,
-        )
+        with acting_as(user.id, gemini_key):
+            result = chat_service(
+                task_id=data.task_id,
+                question=data.question,
+                history=history,
+                provider_id=provider_id,
+                model_name=model_name,
+            )
         return R.success(data=result)
     except ValueError as e:
         return R.error(msg=str(e))
     except Exception as e:
         logger.error(f"Chat 问答失败: {e}", exc_info=True)
-        return R.error(msg=f"问答失败: {str(e)}")
+        return R.error(msg=f"Could not answer: {str(e)}")

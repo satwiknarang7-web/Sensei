@@ -18,7 +18,7 @@ function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
       if (blob) {
         resolve(blob)
       } else {
-        reject(new Error('无法创建PNG图片'))
+        reject(new Error('Could not create the PNG image'))
       }
     }, 'image/png')
   })
@@ -149,7 +149,7 @@ async function exportSvgToPngBlob(svgEl: SVGSVGElement): Promise<Blob> {
 
         const ctx = canvas.getContext('2d')
         if (!ctx) {
-          throw new Error('无法获取Canvas上下文')
+          throw new Error('Could not get a canvas context')
         }
 
         ctx.fillStyle = '#FFFFFF'
@@ -164,7 +164,7 @@ async function exportSvgToPngBlob(svgEl: SVGSVGElement): Promise<Blob> {
         currentScale = Math.floor(currentScale / 2)
       }
     }
-    throw lastError || new Error('导出PNG失败')
+    throw lastError || new Error('PNG export failed')
   } finally {
     URL.revokeObjectURL(svgUrl)
   }
@@ -245,7 +245,7 @@ export default function MarkmapEditor({
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${title || 'BiliNote思维导图'}</title>
+  <title>${title || 'Sensei mind map'}</title>
   <style>
   body {
     margin: 0;
@@ -285,7 +285,7 @@ export default function MarkmapEditor({
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch (error) {
-      console.error('导出HTML失败:', error);
+      console.error('HTML export failed:', error);
     }
   };
 
@@ -367,7 +367,7 @@ export default function MarkmapEditor({
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch (error) {
-      console.error('导出SVG失败:', error);
+      console.error('SVG export failed:', error);
     }
   };
 
@@ -412,7 +412,7 @@ export default function MarkmapEditor({
 
       // 将 markmap 节点转换为 XMind 节点格式
       const convertToXMindNode = (node: any, isRoot = false): any => {
-        const rawTitle = node.content || node.payload?.content || '未命名';
+        const rawTitle = node.content || node.payload?.content || 'Untitled';
         const xmindNode: any = {
           id: generateId(),
           class: isRoot ? 'topic' : 'topic',
@@ -435,7 +435,7 @@ export default function MarkmapEditor({
       const content = [{
         id: sheetId,
         class: 'sheet',
-        title: stripHtml(title) || '思维导图',
+        title: stripHtml(title) || 'Mind map',
         rootTopic: rootTopic,
         topicPositioning: 'fixed'
       }];
@@ -474,7 +474,7 @@ export default function MarkmapEditor({
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch (error) {
-      console.error('导出XMind失败:', error);
+      console.error('XMind export failed:', error);
     }
   };
 
@@ -484,7 +484,7 @@ export default function MarkmapEditor({
       if (!svgRef.current || !mmRef.current) return;
 
       setPngAction('exporting');
-      setPngMessage('正在生成高清 PNG…');
+      setPngMessage('Creating a high-resolution PNG…');
       const blob = await exportSvgToPngBlob(svgRef.current);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -494,10 +494,10 @@ export default function MarkmapEditor({
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showPngMessage('PNG 已开始下载');
+      showPngMessage('PNG download started');
     } catch (error) {
-      console.error('导出PNG失败:', error);
-      showPngMessage('导出 PNG 失败，请查看控制台');
+      console.error('PNG export failed:', error);
+      showPngMessage('PNG export failed. See the browser console.');
     } finally {
       setPngAction('idle');
     }
@@ -509,16 +509,16 @@ export default function MarkmapEditor({
       if (!svgRef.current || !mmRef.current) return;
 
       setPngAction('copying');
-      setPngMessage('正在复制高清 PNG…');
+      setPngMessage('Copying a high-resolution PNG…');
       await navigator.clipboard.write([
         new ClipboardItem({
           'image/png': exportSvgToPngBlob(svgRef.current),
         }),
       ]);
-      showPngMessage('PNG 已复制');
+      showPngMessage('PNG copied');
     } catch (error) {
-      console.error('复制PNG失败:', error);
-      showPngMessage('复制 PNG 失败，请查看控制台');
+      console.error('PNG copy failed:', error);
+      showPngMessage('PNG copy failed. See the browser console.');
     } finally {
       setPngAction('idle');
     }
@@ -560,21 +560,21 @@ export default function MarkmapEditor({
         <button
           onClick={exportXMind}
           className="rounded p-1 hover:bg-gray-200"
-          title="导出XMind格式"
+          title="Export as XMind"
         >
           🧠
         </button>
         <button
           onClick={exportSvg}
           className="rounded p-1 hover:bg-gray-200"
-          title="导出SVG矢量图（可无限放大）"
+          title="Export as SVG (scales without blur)"
         >
           📐
         </button>
         <button
           onClick={exportPng}
           className="rounded p-1 hover:bg-gray-200"
-          title="导出PNG图片"
+          title="Export as PNG"
           disabled={pngAction !== 'idle'}
         >
           {pngAction === 'exporting' ? '⏳' : '🖼️'}
@@ -582,7 +582,7 @@ export default function MarkmapEditor({
         <button
           onClick={copyPng}
           className="rounded p-1 hover:bg-gray-200"
-          title="复制PNG图片"
+          title="Copy as PNG"
           disabled={pngAction !== 'idle'}
         >
           {pngAction === 'copying' ? '⏳' : '📋'}
@@ -590,7 +590,7 @@ export default function MarkmapEditor({
         <button
           onClick={exportHtml}
           className="rounded p-1 hover:bg-gray-200"
-          title="导出HTML（可交互）"
+          title="Export as interactive HTML"
         >
           💾
         </button>
@@ -598,12 +598,12 @@ export default function MarkmapEditor({
           <button
             onClick={exitFullscreen}
             className="rounded p-1 hover:bg-gray-200"
-            title="退出全屏"
+            title="Exit full screen"
           >
             🗗
           </button>
         ) : (
-          <button onClick={enterFullscreen} className="rounded p-1 hover:bg-gray-200" title="全屏">
+          <button onClick={enterFullscreen} className="rounded p-1 hover:bg-gray-200" title="Full screen">
             🗖
           </button>
         )}

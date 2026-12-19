@@ -29,7 +29,7 @@ def build_openai_client(
     key_label 用于错误提示，例如 "Groq 的 API Key" / "OpenAI 供应商的 API Key"。
     """
     if not api_key or not str(api_key).strip():
-        raise ValueError(f"{key_label} 未配置，请先在「设置」里填写后再使用")
+        raise ValueError(f"{key_label} is not set. Add it in Settings first.")
 
     kwargs = {"api_key": str(api_key).strip(), "base_url": base_url}
     if timeout is not None:

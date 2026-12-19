@@ -1,5 +1,14 @@
 import os
+import sys
 from contextlib import asynccontextmanager
+
+# SENSEI: log lines may contain non-ASCII text; a Windows console (cp1252) would
+# otherwise raise UnicodeEncodeError inside request handlers.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
 
 import uvicorn
 from fastapi import FastAPI
@@ -18,7 +27,7 @@ from app import create_app
 from app.services.transcriber_config_manager import TranscriberConfigManager
 from events import register_handler
 from ffmpeg_helper import ensure_ffmpeg_or_raise
-from app.sensei import file_sync  # SENSEI
+from app.sensei import accounts, file_sync  # SENSEI
 from app.sensei.bootstrap import access_guard, configure_gemini_provider, cors_origins  # SENSEI
 
 logger = get_logger(__name__)
@@ -52,6 +61,7 @@ async def lifespan(app: FastAPI):
         # SENSEI: bring back notes/settings/screenshots saved in Postgres (Neon),
         # since hosts like Hugging Face Spaces start with an empty disk.
         file_sync.restore()
+        accounts.init()  # SENSEI: user accounts, sessions, task owners
 
         logger.info("[startup 3/5] TranscriberConfigManager — 读取转写器配置")
         # 转写器不再在启动时强制初始化，而是在首次生成笔记时按需创建。
@@ -100,7 +110,7 @@ CORS_ORIGIN_REGEX = (
     r"|^https?://tauri\.localhost$"
 )
 
-# SENSEI: password check for /api (enabled when SENSEI_ACCESS_TOKEN is set).
+# SENSEI: sign-in check for /api, admin check for server settings.
 # Registered before CORS so CORS stays the outer layer and 401s carry CORS headers.
 app.middleware("http")(access_guard)
 

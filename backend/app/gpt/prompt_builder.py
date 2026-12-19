@@ -47,6 +47,8 @@ def generate_base_prompt(title, segment_text, tags, _format=None, style=None, ex
     # 根据用户选择的笔记风格添加描述
     if style:
         prompt += "\n" + get_style_format(style)
+    # SENSEI: the upstream style prompts are written in Chinese; make sure notes come out in English.
+    prompt += "\n\nLanguage: write the entire note in English, whatever language the instructions above use."
 
     # 添加额外内容
     if extras:

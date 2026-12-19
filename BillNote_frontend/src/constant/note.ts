@@ -20,7 +20,7 @@ export const noteStyles = [
   { label: 'Detailed', value: 'detailed' },
   { label: 'Tutorial', value: 'tutorial' },
   { label: 'Academic', value: 'academic' },
-  { label: 'Xiaohongshu (social)', value: 'xiaohongshu' },
+  { label: 'Social media post', value: 'xiaohongshu' },
   { label: 'Personal journal', value: 'life_journal' },
   { label: 'Task-oriented', value: 'task_oriented' },
   { label: 'Business', value: 'business' },

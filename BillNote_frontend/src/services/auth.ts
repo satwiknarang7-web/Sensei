@@ -1,0 +1,51 @@
+import request from '@/utils/request'
+
+export interface SenseiUser {
+  id: string
+  email: string
+  name: string
+  is_admin: boolean
+  has_gemini_key: boolean
+  can_generate: boolean
+  video_seconds_used_today: number
+  daily_video_limit_seconds: number
+}
+
+export interface SenseiStatus {
+  accounts: boolean
+  signup_needs_invite: boolean
+  shared_key: boolean
+}
+
+interface AuthResult {
+  token: string
+  user: SenseiUser
+}
+
+const quiet = { suppressToast: true }
+
+export const getSenseiStatus = (): Promise<SenseiStatus> => request.get('/sensei/status', quiet)
+
+export const signUp = (body: {
+  email: string
+  password: string
+  name?: string
+  invite_code?: string
+}): Promise<AuthResult> => request.post('/auth/signup', body, quiet)
+
+export const logIn = (body: { email: string; password: string }): Promise<AuthResult> =>
+  request.post('/auth/login', body, quiet)
+
+export const logOut = (): Promise<void> => request.post('/auth/logout', {}, quiet)
+
+export const getMe = (): Promise<SenseiUser> => request.get('/auth/me', quiet)
+
+export const saveGeminiKey = (api_key: string): Promise<SenseiUser> =>
+  request.put('/account/gemini_key', { api_key }, { ...quiet, timeout: 45000 })
+
+export const removeGeminiKey = (): Promise<void> => request.delete('/account/gemini_key', quiet)
+
+export const changePassword = (current_password: string, new_password: string): Promise<void> =>
+  request.post('/auth/password', { current_password, new_password }, quiet)
+
+export const getMyTasks = (): Promise<string[]> => request.get('/my_tasks', quiet)

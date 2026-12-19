@@ -5,7 +5,7 @@ import { Copy, Download, ArrowRight, Play, ExternalLink } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import Error from '@/components/Lottie/error.tsx'
 import Loading from '@/components/Lottie/Loading.tsx'
-import Idle from '@/components/Lottie/Idle.tsx'
+import senseiHero from '@/assets/sensei-hero.jpg'
 import StepBar from '@/pages/HomePage/components/StepBar.tsx'
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'
 import { atomDark as codeStyle } from 'react-syntax-highlighter/dist/esm/styles/prism'
@@ -253,7 +253,7 @@ function createMarkdownComponents(baseURL: string) {
                 className="bg-background/80 hover:bg-background flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors"
               >
                 <Copy className="h-3.5 w-3.5" />
-                复制
+                Copy
               </button>
             </div>
             <SyntaxHighlighter
@@ -378,9 +378,9 @@ const MarkdownViewer: FC<MarkdownViewerProps> = memo(({ status }) => {
   }
   const alertButton = {
     id: 'alert',
-    title: '测试警告',
+    title: 'Test warning',
     content: '⚠️',
-    onClick: () => alert('你点击了自定义按钮！'),
+    onClick: () => alert('Custom button clicked'),
   }
   const exportButton = {
     id: 'export',
@@ -430,11 +430,17 @@ const MarkdownViewer: FC<MarkdownViewerProps> = memo(({ status }) => {
 
   if (status === 'idle') {
     return (
-      <div className="flex h-screen w-full flex-col items-center justify-center space-y-3 text-neutral-500">
-        <Idle />
-        <div className="text-center">
-          <p className="text-lg font-bold">Paste a YouTube link and click "Generate notes"</p>
-          <p className="mt-2 text-xs text-neutral-500">Sensei watches the video and writes study notes with its diagrams.</p>
+      <div className="flex h-full w-full flex-col items-center justify-center gap-6 px-6 text-neutral-500">
+        <div className="relative w-full max-w-xl overflow-hidden rounded-3xl shadow-sm ring-1 ring-black/5">
+          <img src={senseiHero} alt="" className="aspect-[16/9] w-full object-cover object-right" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#f7f1e5]/80 via-transparent to-transparent" />
+        </div>
+        <div className="max-w-md text-center">
+          <p className="font-display text-2xl font-bold text-[var(--color-ink)]">Ready when you are</p>
+          <p className="mt-2 text-sm text-neutral-600">
+            Paste a YouTube link on the left and click “Generate notes”. Sensei watches the whole video
+            and writes study notes with its diagrams.
+          </p>
         </div>
       </div>
     )
@@ -449,7 +455,7 @@ const MarkdownViewer: FC<MarkdownViewerProps> = memo(({ status }) => {
           <p className="mt-2 mb-2 text-xs text-red-400">Check the backend logs or try again.</p>
 
           <Button onClick={() => retryTask(currentTask.id)} size="lg">
-            重试
+            Retry
           </Button>
         </div>
       </div>

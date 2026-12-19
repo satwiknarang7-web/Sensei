@@ -10,6 +10,8 @@ you can actually learn from, with the video's own diagrams placed next to the ex
 - **Notes built for studying.** Plain-language explanations, bold definitions, worked examples, a TL;DR and
   "check yourself" questions per topic, then key terms, flashcards and a short quiz.
 - **Any length.** Long lectures are watched in parts and merged.
+- **Accounts, own keys.** People sign up and add their own free Gemini key (stored encrypted), so the
+  app stays free for you and each person gets Google's full free allowance.
 - **$0 to run.** Free Gemini tier, Render (or a Hugging Face Space) for the backend, Vercel for the site and Neon for
   the database. See **[DEPLOY.md](DEPLOY.md)**.
 
@@ -36,7 +38,7 @@ files is marked `# SENSEI` so upstream updates can be merged. BiliNote's origina
 ```powershell
 cd backend
 pip install -r requirements.txt
-$env:GEMINI_API_KEY = "<your free key from aistudio.google.com>"
+$env:SENSEI_ADMIN_EMAILS = "you@example.com"   # this account becomes the owner
 python main.py
 ```
 
@@ -46,4 +48,5 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:3015, keep the style on **Sensei study notes**, and paste a YouTube link.
+Open http://localhost:3015, sign up (with the owner email to get Settings), add your free Gemini key from
+https://aistudio.google.com/apikey under **Account**, then paste a YouTube link.

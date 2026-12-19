@@ -31,7 +31,7 @@ const ProxyConfig = () => {
 
   const handleSave = async () => {
     if (enabled && !url.trim()) {
-      toast.error('请填写代理地址，或关闭代理开关')
+      toast.error('Enter a proxy address, or turn the proxy off')
       return
     }
     setSaving(true)
@@ -40,7 +40,7 @@ const ProxyConfig = () => {
       setEnabled(cfg.enabled)
       setUrl(cfg.url)
       setEffective(cfg.effective)
-      toast.success('代理配置已保存')
+      toast.success('Proxy settings saved')
     } catch {
       /* 拦截器已 toast */
     } finally {
@@ -49,7 +49,7 @@ const ProxyConfig = () => {
   }
 
   if (loading) {
-    return <div className="text-xs text-gray-400">加载代理配置…</div>
+    return <div className="text-xs text-gray-400">Loading proxy settings…</div>
   }
 
   // env 兜底：配置没开但 effective 有值，说明来自 HTTP_PROXY 环境变量
@@ -58,11 +58,11 @@ const ProxyConfig = () => {
   return (
     <div className="flex flex-col gap-2 rounded border border-neutral-200 p-3">
       <div className="flex items-center justify-between">
-        <span className="text-sm font-medium">全局代理</span>
+        <span className="text-sm font-medium">Proxy</span>
         <Switch checked={enabled} onCheckedChange={setEnabled} />
       </div>
       <p className="text-xs text-gray-400">
-        作用于 AI 模型接口、转写接口（Groq 等）、YouTube 下载。
+        Used for AI model calls, online transcription (such as Groq) and YouTube downloads.
       </p>
       <Input
         placeholder="http://127.0.0.1:7890"
@@ -73,14 +73,14 @@ const ProxyConfig = () => {
       />
       {fromEnv && (
         <p className="text-xs text-amber-600">
-          当前生效（来自环境变量）：{effective}
+          In use (from environment variables): {effective}
         </p>
       )}
       {enabled && effective && (
-        <p className="text-xs text-green-600">当前生效：{effective}</p>
+        <p className="text-xs text-green-600">In use: {effective}</p>
       )}
       <Button size="sm" onClick={handleSave} disabled={saving}>
-        {saving ? '保存中…' : '保存代理配置'}
+        {saving ? 'Saving…' : 'Save proxy settings'}
       </Button>
     </div>
   )

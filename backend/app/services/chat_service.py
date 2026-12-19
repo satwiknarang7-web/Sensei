@@ -4,6 +4,7 @@ from typing import Optional
 from app.gpt.gpt_factory import GPTFactory
 from app.models.model_config import ModelConfig
 from app.services.provider import ProviderService
+from app.sensei.user_llm import resolve_provider  # SENSEI
 from app.services.vector_store import VectorStoreManager
 from app.services.chat_tools import TOOLS, execute_tool
 from app.utils.logger import get_logger
@@ -97,9 +98,9 @@ def chat(
     messages.append({"role": "user", "content": question})
 
     # 3. 获取 LLM client
-    provider = ProviderService.get_provider_by_id(provider_id)
+    provider, model_name = resolve_provider(provider_id, model_name)  # SENSEI: per-user Gemini key
     if not provider:
-        raise ValueError(f"未找到模型供应商: {provider_id}")
+        raise ValueError(f"Model provider not found: {provider_id}")
 
     config = ModelConfig(
         api_key=provider["api_key"],

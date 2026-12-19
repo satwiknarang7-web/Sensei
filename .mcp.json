@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "shadcn": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "cd /d BillNote_frontend && npx -y shadcn@latest mcp"
+      ]
+    }
+  }
+}

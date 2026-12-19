@@ -19,7 +19,7 @@ import { useParams } from 'react-router-dom'
 import { videoPlatforms } from '@/constant/note.ts'
 
 const CookieSchema = z.object({
-  cookie: z.string().min(10, '请填写有效 Cookie'),
+  cookie: z.string().min(10, 'Enter a valid cookie'),
 })
 
 const DownloaderForm = () => {
@@ -39,7 +39,7 @@ const DownloaderForm = () => {
         const cookie = res?.cookie || ''
         form.reset({ cookie }) // ✅ 正确重置表单值
       } catch (e) {
-        toast.error('加载 Cookie 失败: ' + e)
+        toast.error('Could not load the cookie: ' + e)
         form.reset({ cookie: '' }) // ❗失败时也要清空旧值
       } finally {
         setLoading(false)
@@ -55,20 +55,20 @@ const DownloaderForm = () => {
         platform: id,
         cookie: String(values.cookie),
       })
-      toast.success('保存成功')
+      toast.success('Saved')
     } catch (e) {
-      toast.error('保存失败')
+      toast.error('Could not save')
     }
   }
 
-  if (loading) return <div className="p-4">加载中...</div>
+  if (loading) return <div className="p-4">Loading…</div>
 
   return (
     <div className="max-w-xl p-4">
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
           <div className="text-lg font-bold">
-            设置{videoPlatforms.find(item => item.value === id)?.label}下载器 Cookie
+            {videoPlatforms.find(item => item.value === id)?.label} downloader cookie
           </div>
 
           <FormField
@@ -78,14 +78,14 @@ const DownloaderForm = () => {
               <FormItem className="flex flex-col gap-2">
                 <FormLabel>Cookie</FormLabel>
                 <FormControl>
-                  <Input {...field} placeholder="输入 Cookie" />
+                  <Input {...field} placeholder="Paste the cookie" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
 
-          <Button type="submit">保存</Button>
+          <Button type="submit">Save</Button>
         </form>
       </Form>
     </div>

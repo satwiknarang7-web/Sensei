@@ -16,7 +16,7 @@ class ModelItem(BaseModel):
 @router.get("/model_list")
 def model_list():
     try:
-        return R.success(modelService.get_all_models(True),msg="获取模型列表成功")
+        return R.success(modelService.get_all_models(True),msg="Models loaded")
     except Exception as e:
         return R.error(e)
 @router.get("/models/delete/{model_id}")
@@ -24,11 +24,11 @@ def delete_model(model_id: int):
     try:
         success = modelService.delete_model_by_id(model_id)
         if success:
-            return R.success(msg="模型删除成功")
+            return R.success(msg="Model deleted")
         else:
-            return R.error("模型不存在或删除失败")
+            return R.error("The model does not exist or could not be deleted")
     except Exception as e:
-        return R.error(f"删除模型失败: {e}")
+        return R.error(f"Could not delete the model: {e}")
 @router.get("/model_list/{provider_id}")
 def model_list(provider_id):
 
@@ -39,13 +39,13 @@ def model_list(provider_id):
 def create_model(data: CreateModelRequest):
     success = ModelService.add_new_model(data.provider_id, data.model_name)
     if not success:
-        return R.error("模型添加失败")
-    return R.success(msg="模型添加成功")
+        return R.error("Could not add the model")
+    return R.success(msg="Model added")
 
 @router.get("/model_enable/{provider_id}")
 def get_enabled_models_by_provider(provider_id: str):
     try:
         models = modelService.get_enabled_models_by_provider(provider_id)
-        return R.success(models, msg="获取启用模型成功")
+        return R.success(models, msg="Enabled models loaded")
     except Exception as e:
-        return R.error(f"获取启用模型失败: {e}")
+        return R.error(f"Could not load enabled models: {e}")

@@ -1,6 +1,5 @@
 """Startup helpers: access password check and Gemini provider setup from env vars."""
 
-import hmac
 import os
 
 from fastapi import Request
@@ -11,22 +10,45 @@ from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
-# Endpoints the frontend calls before the user has entered the password.
-# image_proxy is loaded by <img> tags, which cannot send the password header.
-PUBLIC_API_PATHS = {"/api/sys_check", "/api/sys_health", "/api/deploy_status", "/api/sensei/status", "/api/image_proxy"}
+# No sign-in needed. image_proxy is loaded by <img> tags, which can't send headers.
+PUBLIC_API_PATHS = {
+    "/api/sys_check", "/api/sys_health", "/api/sensei/status", "/api/image_proxy",
+    "/api/auth/signup", "/api/auth/login",
+}
+
+# Server-wide settings and the owner's provider keys: admins only (SENSEI_ADMIN_EMAILS).
+ADMIN_API_PREFIXES = (
+    "/api/add_provider", "/api/get_all_providers", "/api/get_provider_by_id", "/api/update_provider",
+    "/api/connect_test", "/api/model_list", "/api/models", "/api/model_enable",
+    "/api/get_downloader_cookie", "/api/update_downloader_cookie", "/api/transcriber_config",
+    "/api/whisper_models", "/api/proxy_config", "/api/transcriber_models_status",
+    "/api/transcriber_download", "/api/deploy_status", "/api/upload",
+)
+
+
+def _bearer(request: Request) -> str:
+    auth = request.headers.get("authorization") or ""
+    if auth.lower().startswith("bearer "):
+        return auth[7:].strip()
+    return ""
 
 
 async def access_guard(request: Request, call_next):
-    """Require the X-Sensei-Token header (or ?token=) on /api when SENSEI_ACCESS_TOKEN is set."""
-    token = settings.access_token()
+    """Require a signed-in user on /api (except PUBLIC_API_PATHS), and an admin for settings."""
     path = request.url.path
-    if token and request.method != "OPTIONS" and path.startswith("/api") and path not in PUBLIC_API_PATHS:
-        supplied = request.headers.get("x-sensei-token") or request.query_params.get("token") or ""
-        if not hmac.compare_digest(supplied.encode(), token.encode()):
-            return JSONResponse(
-                status_code=401,
-                content={"code": 401, "msg": "Sensei access password required", "data": None},
-            )
+    request.state.sensei_user = None
+    if request.method == "OPTIONS" or not path.startswith("/api") or path in PUBLIC_API_PATHS:
+        return await call_next(request)
+    from starlette.concurrency import run_in_threadpool
+
+    from app.sensei.accounts import user_for_token
+
+    user = await run_in_threadpool(user_for_token, _bearer(request))
+    if user is None:
+        return JSONResponse(status_code=401, content={"code": 401, "msg": "Please log in", "data": None})
+    if path.startswith(ADMIN_API_PREFIXES) and not user.is_admin:
+        return JSONResponse(status_code=403, content={"code": 403, "msg": "Only the owner can change this", "data": None})
+    request.state.sensei_user = user
     return await call_next(request)
 
 
@@ -37,7 +59,7 @@ def cors_origins() -> list[str]:
 
 def configure_gemini_provider() -> None:
     """If GEMINI_API_KEY is set, enable BiliNote's built-in Gemini provider and add the model."""
-    key = settings.gemini_api_key()
+    key = settings.server_gemini_key()
     if not key:
         logger.info("[sensei] GEMINI_API_KEY not set; configure a provider in Settings instead")
         return

@@ -26,7 +26,7 @@ class LocalDownloader(Downloader, ABC):
         :return: 提取出的封面图片路径
         """
         if not os.path.exists(input_path):
-            raise FileNotFoundError(f"输入文件不存在: {input_path}")
+            raise FileNotFoundError(f"Input file not found: {input_path}")
 
         if output_dir is None:
             output_dir = os.path.dirname(input_path)
@@ -47,11 +47,11 @@ class LocalDownloader(Downloader, ABC):
             subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
 
             if not os.path.exists(output_path):
-                raise RuntimeError(f"封面图片生成失败: {output_path}")
+                raise RuntimeError(f"Could not create the cover image: {output_path}")
 
             return output_path
         except subprocess.CalledProcessError as e:
-            raise RuntimeError(f"提取封面失败: {output_path}") from e
+            raise RuntimeError(f"Could not extract the cover: {output_path}") from e
 
     def convert_to_mp3(self,input_path: str, output_path: str = None) -> str:
         """
@@ -61,7 +61,7 @@ class LocalDownloader(Downloader, ABC):
         :return: 生成的 mp3 文件路径
         """
         if not os.path.exists(input_path):
-            raise FileNotFoundError(f"输入文件不存在: {input_path}")
+            raise FileNotFoundError(f"Input file not found: {input_path}")
 
         if output_path is None:
             base, _ = os.path.splitext(input_path)
@@ -80,11 +80,11 @@ class LocalDownloader(Downloader, ABC):
             subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
 
             if not os.path.exists(output_path):
-                raise RuntimeError(f"mp3 文件生成失败: {output_path}")
+                raise RuntimeError(f"Could not create the MP3 file: {output_path}")
 
             return output_path
         except subprocess.CalledProcessError as e:
-            raise RuntimeError(f"mp3 文件生成失败: {output_path}") from e
+            raise RuntimeError(f"Could not create the MP3 file: {output_path}") from e
     def download_video(self, video_url: str, output_dir: str = None) -> str:
         """
         处理本地文件路径，返回视频文件路径
@@ -113,7 +113,7 @@ class LocalDownloader(Downloader, ABC):
             video_url = os.path.normpath(video_url)
 
         if not os.path.exists(video_url):
-            raise FileNotFoundError(f"本地文件不存在: {video_url}")
+            raise FileNotFoundError(f"Local file not found: {video_url}")
 
         file_name = os.path.basename(video_url)
         title, _ = os.path.splitext(file_name)

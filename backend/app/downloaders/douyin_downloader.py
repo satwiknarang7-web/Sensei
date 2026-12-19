@@ -169,11 +169,11 @@ class DouyinDownloader(Downloader):
 
                     msToken = str(httpx.Cookies(response.cookies).get("msToken"))
                     if len(msToken) not in [120, 128]:
-                        raise ValueError("响应内容：{0}， Douyin msToken API 的响应内容不符合要求。".format(msToken))
+                        raise ValueError("Unexpected response from the Douyin msToken API: {0}".format(msToken))
 
                     return msToken
                 except Exception as e:
-                    raise ValueError("Douyin msToken API 请求失败：{0}".format(e))
+                    raise ValueError("Douyin msToken API request failed: {0}".format(e))
         except Exception as e:
             raise ValueError("Douyin msToken API{0}".format(e))
 
@@ -204,7 +204,7 @@ class DouyinDownloader(Downloader):
             return response.json()
         except Exception as e:
             print("请求失败:", e)
-            raise ValueError("请求失败:", e)
+            raise ValueError(f"Request failed: {e}")
         # print(kwargs)
 
     def download(
@@ -291,7 +291,7 @@ class DouyinDownloader(Downloader):
             return output_path
         except Exception as e:
             print("请求失败:", e)
-            raise ValueError("请求失败:", e)
+            raise ValueError(f"Request failed: {e}")
 
 
 

@@ -18,7 +18,7 @@ logger = get_logger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
 
-_client = None
+_clients: dict = {}  # api key -> genai.Client (each user has their own key)
 _model_name: Optional[str] = None
 _lock = threading.Lock()
 
@@ -30,16 +30,32 @@ class GeminiUnavailable(RuntimeError):
     pass
 
 
-def get_client():
-    global _client
-    if _client is None:
-        key = settings.gemini_api_key()
-        if not key:
-            raise GeminiUnavailable("GEMINI_API_KEY is not set")
+def get_client(api_key: Optional[str] = None):
+    key = (api_key or settings.gemini_api_key()).strip()
+    if not key:
+        raise GeminiUnavailable("No Gemini API key: add yours in Sensei's settings")
+    client = _clients.get(key)
+    if client is None:
         from google import genai
 
-        _client = genai.Client(api_key=key)
-    return _client
+        client = genai.Client(api_key=key)
+        _clients[key] = client
+    return client
+
+
+def validate_key(api_key: str) -> str:
+    """Check a key by listing models. Returns an error message, or "" if the key works."""
+    from google import genai
+
+    try:
+        client = genai.Client(api_key=api_key.strip())  # keep a reference while listing
+        next(iter(client.models.list()), None)
+        return ""
+    except Exception as exc:
+        msg = str(exc)
+        if "API_KEY_INVALID" in msg or "API key not valid" in msg:
+            return "Google says this API key is not valid."
+        return f"Could not check the key with Google: {msg[:200]}"
 
 
 def _score(name: str) -> tuple:

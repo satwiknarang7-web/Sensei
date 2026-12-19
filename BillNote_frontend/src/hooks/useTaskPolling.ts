@@ -42,13 +42,13 @@ export const useTaskPolling = (interval = 3000) => {
               })
             } else if (status === 'FAILED') {
               updateTaskContent(task.id, { status })
-              console.warn(`⚠️ 任务 ${task.id} 失败`)
+              console.warn(`Task ${task.id} failed`)
             } else {
               updateTaskContent(task.id, { status })
             }
           }
         } catch (e) {
-          console.error('❌ 任务轮询失败：', e)
+          console.error('Task polling failed:', e)
           updateTaskContent(task.id, { status: 'FAILED' })
         }
       }
