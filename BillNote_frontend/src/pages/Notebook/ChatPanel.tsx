@@ -21,6 +21,8 @@ interface Props {
   sources: Source[]
   onCite: (cite: Citation) => void
   onNoteSaved: (note: UserNote) => void
+  /** A question sent from elsewhere (a mind map topic); `nonce` makes the same question count twice. */
+  ask?: { text: string; nonce: number } | null
 }
 
 function Answer({ msg, question, onCite, onSave }: {
@@ -62,7 +64,7 @@ function Answer({ msg, question, onCite, onSave }: {
   )
 }
 
-export default function ChatPanel({ notebookId, sources, onCite, onNoteSaved }: Props) {
+export default function ChatPanel({ notebookId, sources, onCite, onNoteSaved, ask }: Props) {
   const [messages, setMessages] = useState<ChatMessage[] | null>(null)
   const [suggestions, setSuggestions] = useState<string[]>([])
   const [draft, setDraft] = useState('')
@@ -108,6 +110,10 @@ export default function ChatPanel({ notebookId, sources, onCite, onNoteSaved }: 
       box.current?.focus()
     }
   }
+
+  useEffect(() => {
+    if (ask?.text) send(ask.text)
+  }, [ask?.nonce]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()

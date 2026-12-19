@@ -13,7 +13,7 @@ interface Props {
 
 export function outputStatus(o: Output) {
   if (o.status === 'queued') return o.queue_position && o.queue_position > 1 ? `Waiting · ${ordinal(o.queue_position)} in line` : 'Waiting to start'
-  if (o.status === 'processing') return 'Writing…'
+  if (o.status === 'processing') return o.kind === 'notes' ? 'Writing…' : 'Making…'
   if (o.status === 'failed') return o.error || 'Could not be written'
   if (o.status === 'cancelled') return 'Cancelled'
   return new Date(o.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })

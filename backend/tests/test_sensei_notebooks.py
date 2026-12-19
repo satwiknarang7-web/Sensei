@@ -3,7 +3,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.sensei import accounts, gemini, jobs, limits, models, notes, safe_fetch, settings, sources, youtube
+from app.sensei import accounts, gemini, jobs, limits, models, notes, safe_fetch, settings, sources, study, youtube
 
 H = {"X-Sensei": "1"}
 PASSWORD = "a-long-test-pass"
@@ -39,6 +39,7 @@ def app_client(db, monkeypatch):
     monkeypatch.setattr(accounts, "gemini_key_for", lambda user: "test-key")
     sources.register()
     notes.register()
+    study.register()
     import main
 
     def new_client(email="student@example.com"):

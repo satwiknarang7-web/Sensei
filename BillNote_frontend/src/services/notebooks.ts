@@ -114,8 +114,35 @@ export const cancelSource = (id: string): Promise<Source> => request.post(`/sour
 export const retrySource = (id: string): Promise<Source> => request.post(`/sources/${id}/retry`)
 export const deleteSource = (id: string) => request.delete(`/sources/${id}`)
 
-export const makeNotes = (notebookId: string, sourceIds?: string[]): Promise<Output> =>
-  request.post(`/notebooks/${notebookId}/outputs/notes`, { source_ids: sourceIds })
+export type OutputKind = Output['kind']
+
+export const makeOutput = (notebookId: string, kind: OutputKind, sourceIds?: string[]): Promise<Output> =>
+  request.post(`/notebooks/${notebookId}/outputs/${kind}`, { source_ids: sourceIds })
+export const makeNotes = (notebookId: string, sourceIds?: string[]) => makeOutput(notebookId, 'notes', sourceIds)
+export const getProgress = (outputId: string): Promise<Record<string, any>> =>
+  request.get(`/outputs/${outputId}/progress`, quiet)
+export const saveProgress = (outputId: string, data: Record<string, any>) =>
+  request.put(`/outputs/${outputId}/progress`, { data }, quiet)
+
+/** Where a card, question or mind-map topic came from (same shape as a chat citation). */
+export interface StudyCite {
+  source_id: string
+  title: string
+  kind: string
+  t?: number
+  video_id?: string
+  page?: number
+}
+export interface Flashcard { front: string; back: string; cite: StudyCite | null }
+export interface QuizQuestion { question: string; choices: string[]; answer: number; explanation: string; cite: StudyCite | null }
+export interface MindMapData {
+  title: string
+  topics: { label: string; cite: StudyCite | null; subtopics: { label: string; points: string[]; cite: StudyCite | null }[] }[]
+}
+
+export const OUTPUT_LABELS: Record<OutputKind, string> = {
+  notes: 'Study notes', flashcards: 'Flashcards', quiz: 'Quiz', mindmap: 'Mind map',
+}
 export const getOutput = (id: string): Promise<OutputDetail> => request.get(`/outputs/${id}`)
 export const deleteOutput = (id: string) => request.delete(`/outputs/${id}`)
 

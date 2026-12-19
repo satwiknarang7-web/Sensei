@@ -10,9 +10,12 @@ import {
   deleteSource,
   getNotebook,
   isWorking,
-  makeNotes,
+  makeOutput,
   NotebookDetail,
   Output,
+  OutputKind,
+  OUTPUT_LABELS,
+  StudyCite,
   renameNotebook,
   retrySource,
   Source,
@@ -26,6 +29,7 @@ import NotesReader from './NotesReader'
 import SourcesPanel from './SourcesPanel'
 import SourceViewer, { SourceFocus } from './SourceViewer'
 import StudyPanel from './StudyPanel'
+import StudyViewer from './StudyViewer'
 
 type Opened = { kind: 'source' | 'output' | 'note'; id: string; focus?: SourceFocus } | null
 type MobileTab = 'sources' | 'view' | 'study'
@@ -81,6 +85,7 @@ export default function NotebookPage() {
   const [showLeft, setShowLeft] = useState(true)
   const [showRight, setShowRight] = useState(true)
   const [notes, setNotes] = useState<UserNote[]>([])
+  const [ask, setAsk] = useState<{ text: string; nonce: number } | null>(null)
   const desktop = useDesktop()
   const busy = useRef(false)
 
@@ -119,14 +124,16 @@ export default function NotebookPage() {
 
   // Tell the student when their notes are ready.
   const lastOutputs = useRef<Record<string, string>>({})
+  const openedId = useRef<string | null>(null)
+  openedId.current = opened?.id || null
   useEffect(() => {
     if (!nb) return
     for (const o of nb.outputs) {
       const before = lastOutputs.current[o.id]
-      if (before && before !== 'ready' && o.status === 'ready') {
+      if (before && before !== 'ready' && o.status === 'ready' && openedId.current !== o.id) {
         toast.success(t => (
           <span>
-            Your notes are ready.{' '}
+            {o.kind === 'notes' ? 'Your notes are' : o.kind === 'quiz' ? 'Your quiz is' : o.kind === 'mindmap' ? 'Your mind map is' : 'Your flashcards are'} ready.{' '}
             <button type="button" className="font-semibold underline" onClick={() => { toast.dismiss(t.id); openOutput(o) }}>Open</button>
           </span>
         ), { duration: 8000 })
@@ -159,7 +166,7 @@ export default function NotebookPage() {
   const openSource = (s: Source, focus?: SourceFocus) => { setOpened({ kind: 'source', id: s.id, focus }); setMobileTab('view') }
   const openNote = (n: UserNote) => { setOpened({ kind: 'note', id: n.id }); setMobileTab('view') }
   const backToChat = () => { setOpened(null); setMobileTab('view') }
-  const cite = (c: Citation) => {
+  const cite = (c: Citation | StudyCite) => {
     const src = nb.sources.find(s => s.id === c.source_id)
     if (!src) return toast('That source was removed from this notebook.')
     openSource(src, { t: c.t, page: c.page, nonce: Date.now() })
@@ -207,10 +214,11 @@ export default function NotebookPage() {
     },
   }
 
-  const onMakeNotes = async () => {
+  const askChat = (text: string) => { setOpened(null); setMobileTab('view'); setAsk({ text, nonce: Date.now() }) }
+  const onMake = async (kind: OutputKind) => {
     try {
-      const out = await makeNotes(nb.id)
-      toast.success('Writing your notes. They appear under “Made for you”.')
+      const out = await makeOutput(nb.id, kind)
+      toast.success(`${kind === 'notes' ? 'Writing your notes' : `Making your ${OUTPUT_LABELS[kind].toLowerCase()}`}. It appears under “Made for you”.`)
       await refresh()
       openOutput(out)
     } catch {
@@ -223,8 +231,11 @@ export default function NotebookPage() {
   const openedNote = opened?.kind === 'note' ? notes.find(n => n.id === opened.id) : undefined
   const overlay = openedSource ? (
     <SourceViewer source={openedSource} focus={opened?.focus} onClose={backToChat} />
-  ) : openedOutput ? (
+  ) : openedOutput?.kind === 'notes' ? (
     <NotesReader output={openedOutput} sources={nb.sources} onClose={backToChat} />
+  ) : openedOutput ? (
+    <StudyViewer output={openedOutput} sources={nb.sources} onClose={backToChat} onCite={cite} onAsk={askChat}
+      onMakeAnother={() => onMake(openedOutput.kind)} />
   ) : openedNote ? (
     <NoteEditor
       note={openedNote}
@@ -245,7 +256,7 @@ export default function NotebookPage() {
     <>
       {overlay && <div className="h-full">{overlay}</div>}
       <div className={overlay ? 'hidden' : 'h-full'}>
-        <ChatPanel notebookId={nb.id} sources={nb.sources} onCite={cite}
+        <ChatPanel notebookId={nb.id} sources={nb.sources} onCite={cite} ask={ask}
           onNoteSaved={n => setNotes(cur => [n, ...cur])} />
       </div>
     </>
@@ -257,7 +268,7 @@ export default function NotebookPage() {
       sources={nb.sources}
       outputs={nb.outputs}
       openId={openedOutput?.id || null}
-      onMakeNotes={onMakeNotes}
+      onMake={onMake}
       onOpen={openOutput}
       notes={notes}
       openNoteId={openedNote?.id || null}

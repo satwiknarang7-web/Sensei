@@ -22,7 +22,7 @@ from starlette.staticfiles import StaticFiles
 
 load_dotenv()
 
-from app.sensei import accounts, file_sync, jobs, migrate, models, notes, security, sources  # noqa: E402
+from app.sensei import accounts, file_sync, jobs, migrate, models, notes, security, sources, study  # noqa: E402
 from app.sensei import notebooks as notebooks_router  # noqa: E402
 from app.sensei import chat as chat_router  # noqa: E402
 from app.sensei import router as sensei_router  # noqa: E402
@@ -46,6 +46,7 @@ async def lifespan(app: FastAPI):
         migrate.run_once()
         sources.register()
         notes.register()
+        study.register()
         jobs.start()
         logger.info("[startup] Sensei is ready")
     except Exception:

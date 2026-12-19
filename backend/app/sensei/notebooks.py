@@ -4,6 +4,7 @@ Every item is looked up together with its owner, so a student can only ever see 
 (another student's id gives the same "not found" as an id that doesn't exist).
 """
 
+import json
 import random
 from datetime import timezone
 from typing import List, Optional
@@ -483,8 +484,20 @@ class OutputBody(BaseModel):
     source_ids: Optional[List[str]] = Field(None, max_length=100)
 
 
+OUTPUT_KINDS = {"notes": "Study notes", "flashcards": "Flashcards", "quiz": "Quiz", "mindmap": "Mind map"}
+OUTPUT_MESSAGES = {"notes": "Writing your notes", "flashcards": "Making your flashcards",
+                   "quiz": "Writing your quiz", "mindmap": "Drawing your mind map"}
+
+
 def create_notes_output(user: accounts.User, notebook_id: str, source_ids: Optional[List[str]],
                         count: bool = True):
+    return create_output(user, notebook_id, source_ids, "notes", count)
+
+
+def create_output(user: accounts.User, notebook_id: str, source_ids: Optional[List[str]], kind: str,
+                  count: bool = True):
+    if kind not in OUTPUT_KINDS:
+        return fail(NOT_FOUND, 404)
     db = SessionLocal()
     try:
         nb = _own(db, models.Notebook, notebook_id, user.id)
@@ -500,24 +513,25 @@ def create_notes_output(user: accounts.User, notebook_id: str, source_ids: Optio
                         else "Tick at least one ready source first.", 400)
         if count:
             _start_generation(user, needs_key=True)
-        title = f"Study notes: {chosen[0].title}" if len(chosen) == 1 else f"Study notes: {len(chosen)} sources"
-        out = models.Output(notebook_id=nb.id, user_id=user.id, kind="notes", title=title[:300],
+        label = OUTPUT_KINDS[kind]
+        title = f"{label}: {chosen[0].title}" if len(chosen) == 1 else f"{label}: {len(chosen)} sources"
+        out = models.Output(notebook_id=nb.id, user_id=user.id, kind=kind, title=title[:300],
                             source_ids=models.dumps([s.id for s in chosen]), status="queued")
         db.add(out)
         _touch(db, nb.id)
         db.commit()
-        jobs.enqueue("output.notes", user.id, out.id)
+        jobs.enqueue(f"output.{kind}", user.id, out.id)
         if count:
             _count_generation(user)
-        return ok(output_out(out, jobs.queue_positions([out.id]).get(out.id)), msg="Writing your notes")
+        return ok(output_out(out, jobs.queue_positions([out.id]).get(out.id)), msg=OUTPUT_MESSAGES[kind])
     finally:
         db.close()
 
 
-@router.post("/notebooks/{notebook_id}/outputs/notes")
-async def make_notes(notebook_id: str, body: OutputBody, request: Request):
+@router.post("/notebooks/{notebook_id}/outputs/{kind}")
+async def make_output(notebook_id: str, kind: str, body: OutputBody, request: Request):
     user = _user(request)
-    return await run_in_threadpool(_guarded, lambda: create_notes_output(user, notebook_id, body.source_ids))
+    return await run_in_threadpool(_guarded, lambda: create_output(user, notebook_id, body.source_ids, kind))
 
 
 def _output_detail(output_id: str, user_id: str):
@@ -537,6 +551,43 @@ def _output_detail(output_id: str, user_id: str):
 async def get_output(output_id: str, request: Request):
     data = await run_in_threadpool(_output_detail, output_id, _user(request).id)
     return ok(data) if data else fail(NOT_FOUND, 404)
+
+
+class ProgressBody(BaseModel):
+    data: dict
+
+
+def _progress(output_id: str, user_id: str, data: Optional[dict] = None):
+    """A student's flashcard sorting or quiz results for one output (stored as they send it, size-capped)."""
+    db = SessionLocal()
+    try:
+        if _own(db, models.Output, output_id, user_id) is None:
+            return fail(NOT_FOUND, 404)
+        row = db.query(models.StudyProgress).filter_by(output_id=output_id, user_id=user_id).first()
+        if data is None:
+            return ok(models.loads(row.data, {}) if row else {})
+        text = json.dumps(data, ensure_ascii=False)
+        if len(text.encode("utf-8")) > 50_000:
+            return fail("That progress is too large to save.", 400)
+        if row is None:
+            row = models.StudyProgress(user_id=user_id, output_id=output_id)
+            db.add(row)
+        row.data = text
+        row.updated_at = models.now()
+        db.commit()
+        return ok(data)
+    finally:
+        db.close()
+
+
+@router.get("/outputs/{output_id}/progress")
+async def get_progress(output_id: str, request: Request):
+    return await run_in_threadpool(_progress, output_id, _user(request).id)
+
+
+@router.put("/outputs/{output_id}/progress")
+async def save_progress(output_id: str, body: ProgressBody, request: Request):
+    return await run_in_threadpool(_progress, output_id, _user(request).id, body.data)
 
 
 @router.delete("/outputs/{output_id}")
