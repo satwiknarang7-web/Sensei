@@ -54,8 +54,7 @@ function SafeMarkdown({ markdown, onSeek, onCite, className = '' }: Props) {
         remarkPlugins={[gfm, remarkMath]}
         rehypePlugins={[rehypeKatex, rehypeSlug]}
         skipHtml
-        transformLinkUri={safeUri}
-        transformImageUri={safeUri}
+        urlTransform={safeUri}
         components={{
           a({ href = '', children, node: _node, ...props }: any) {
             const yt = onSeek ? parseYouTubeLink(href) : null
@@ -101,9 +100,10 @@ function SafeMarkdown({ markdown, onSeek, onCite, className = '' }: Props) {
               </Zoom>
             )
           },
-          code({ inline, className: lang, children, ...props }: any) {
+          code({ className: lang, children, ...props }: any) {
             const match = /language-(\w+)/.exec(lang || '')
-            if (!inline && match) {
+            // Fenced blocks carry a language-xxx class; inline code never does.
+            if (match) {
               return (
                 <SyntaxHighlighter style={codeStyle} language={match[1]} PreTag="div" customStyle={{ borderRadius: 10, fontSize: 13 }}>
                   {String(children).replace(/\n$/, '')}
