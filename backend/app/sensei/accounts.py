@@ -46,6 +46,13 @@ class SenseiSession(Base):
     expires_at = Column(DateTime(timezone=True), nullable=False)
 
 
+class SenseiPasswordReset(Base):
+    __tablename__ = "sensei_password_resets"
+    token_hash = Column(String(64), primary_key=True)
+    user_id = Column(String(36), nullable=False, index=True)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+
+
 class SenseiTaskOwner(Base):
     __tablename__ = "sensei_task_owners"
     task_id = Column(String(64), primary_key=True)
@@ -82,7 +89,7 @@ class AccountError(ValueError):
 
 
 def init() -> None:
-    tables = [m.__table__ for m in (SenseiUser, SenseiSession, SenseiTaskOwner, SenseiMeta)]
+    tables = [m.__table__ for m in (SenseiUser, SenseiSession, SenseiPasswordReset, SenseiTaskOwner, SenseiMeta)]
     Base.metadata.create_all(bind=get_engine(), tables=tables)
 
 
@@ -290,6 +297,63 @@ def change_password(user_id: str, current: str, new: str) -> None:
             raise AccountError("Your current password is wrong.")
         row.password_hash = hash_password(new)
         db.commit()
+    finally:
+        db.close()
+
+
+# ---------- password reset ----------
+
+RESET_MINUTES = 60
+MAX_RESET_REQUESTS = 5
+
+
+def create_reset_token(email: str, client: str = "", minutes: int = RESET_MINUTES) -> Optional[tuple[User, str]]:
+    """A single-use reset token for this email, or None when no such account exists.
+    Requests are throttled per email and per client so the endpoint can't be used to spam."""
+    email = (email or "").strip().lower()
+    for key in (f"reset|{email}", f"reset-client|{client}"):
+        with _fail_lock:
+            recent = [t for t in _failures.get(key, []) if time.time() - t < FAIL_WINDOW]
+            if len(recent) >= MAX_RESET_REQUESTS * (4 if key.startswith("reset-client") else 1):
+                raise AccountError("Too many reset requests. Please wait 15 minutes and try again.")
+            recent.append(time.time())
+            _failures[key] = recent
+    db = SessionLocal()
+    try:
+        row = db.query(SenseiUser).filter_by(email=email).first()
+        if not row:
+            return None
+        db.query(SenseiPasswordReset).filter_by(user_id=row.id).delete()
+        token = secrets.token_urlsafe(32)
+        db.add(SenseiPasswordReset(token_hash=hashlib.sha256(token.encode()).hexdigest(), user_id=row.id,
+                                   expires_at=_now() + timedelta(minutes=minutes)))
+        db.commit()
+        return _to_user(row), token
+    finally:
+        db.close()
+
+
+def reset_password(token: str, new: str) -> tuple[User, str]:
+    """Sets a new password from a reset token, signs out every other device, and returns a
+    fresh session."""
+    if len(new or "") < 8:
+        raise AccountError("Use a password with at least 8 characters.")
+    db = SessionLocal()
+    try:
+        reset = db.get(SenseiPasswordReset, hashlib.sha256((token or "").encode()).hexdigest())
+        if not reset or _aware(reset.expires_at) < _now():
+            raise AccountError("This reset link has expired or was already used. Ask for a new one.")
+        row = db.get(SenseiUser, reset.user_id)
+        if not row:
+            raise AccountError("Account not found.")
+        row.password_hash = hash_password(new)
+        db.query(SenseiPasswordReset).filter_by(user_id=row.id).delete()
+        db.query(SenseiSession).filter_by(user_id=row.id).delete()
+        db.commit()
+        with _fail_lock:
+            for key in [k for k in _failures if k.startswith(f"{row.email}|")]:
+                _failures.pop(key, None)
+        return _to_user(row), _new_session(db, row.id)
     finally:
         db.close()
 

@@ -2,14 +2,19 @@
 
 from typing import Optional
 
-from fastapi import APIRouter, Request
+import html
+import re
+
+from fastapi import APIRouter, BackgroundTasks, Request
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from app.sensei import accounts, settings, usage
+from app.sensei import accounts, mailer, settings, usage
+from app.utils.logger import get_logger
 from app.utils.response import ResponseWrapper as R
 
 router = APIRouter()
+logger = get_logger(__name__)
 
 
 class SignUpBody(BaseModel):
@@ -33,6 +38,36 @@ class PasswordBody(BaseModel):
     new_password: str
 
 
+class ForgotBody(BaseModel):
+    email: str
+
+
+class ResetBody(BaseModel):
+    token: str
+    password: str
+
+
+class ResetLinkBody(BaseModel):
+    email: str
+
+
+def _client(request: Request) -> str:
+    client = request.headers.get("x-forwarded-for", "") or (request.client.host if request.client else "")
+    return client.split(",")[0].strip()
+
+
+def _site_url(request: Request) -> str:
+    """Where reset links point. SENSEI_APP_URL in production; a localhost Origin is trusted for
+    local development only (any other Origin could be forged to steal the token)."""
+    url = settings.app_url()
+    if url:
+        return url
+    origin = (request.headers.get("origin") or "").rstrip("/")
+    if re.match(r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$", origin):
+        return origin
+    return ""
+
+
 def _user(request: Request) -> accounts.User:
     return request.state.sensei_user
 
@@ -51,6 +86,7 @@ def sensei_status():
         "accounts": True,
         "signup_needs_invite": bool(settings.signup_code()),
         "shared_key": settings.shared_key_enabled() and bool(settings.server_gemini_key()),
+        "password_reset_email": mailer.configured() and bool(settings.app_url()),
     })
 
 
@@ -72,6 +108,67 @@ async def log_in(body: LoginBody, request: Request):
     except accounts.AccountError as exc:
         return R.error(msg=str(exc), code=400)
     return R.success({"token": token, "user": await run_in_threadpool(_me, user)})
+
+
+def _send_reset_email(user: accounts.User, link: str) -> None:
+    name = html.escape(user.name or "there")
+    safe_link = html.escape(link, quote=True)
+    text = (f"Hi {user.name or 'there'},\n\nSomeone (hopefully you) asked to reset your Sensei password.\n"
+            f"Open this link within {accounts.RESET_MINUTES} minutes to choose a new one:\n\n{link}\n\n"
+            "If you didn't ask for this, ignore this email; your password stays the same.")
+    page = f"""<div style="font-family:Georgia,serif;background:#f7f1e5;padding:32px">
+<div style="max-width:480px;margin:auto;background:#fffaf1;border:1px solid #e6dccb;border-radius:16px;padding:32px;color:#1f1b16">
+<p style="font-size:22px;margin:0 0 16px">Sensei</p>
+<p style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6">Hi {name},<br><br>
+Someone (hopefully you) asked to reset your Sensei password. This link works for {accounts.RESET_MINUTES} minutes.</p>
+<p style="margin:28px 0"><a href="{safe_link}" style="background:#c44230;color:#fffaf1;padding:12px 22px;border-radius:999px;text-decoration:none;font-family:Arial,sans-serif;font-size:15px">Choose a new password</a></p>
+<p style="font-family:Arial,sans-serif;font-size:13px;color:#6b6155">If you didn't ask for this, ignore this email; your password stays the same.</p>
+</div></div>"""
+    try:
+        mailer.send(user.email, "Reset your Sensei password", text, page)
+    except Exception as exc:  # never reveal to the requester whether the account exists
+        logger.error(f"Password reset email failed: {exc}")
+
+
+@router.post("/auth/forgot_password")
+async def forgot_password(body: ForgotBody, request: Request, background: BackgroundTasks):
+    site = _site_url(request)
+    if not mailer.configured() or not site:
+        return R.error(msg="Password reset by email isn't set up on this Sensei yet. "
+                           "Ask the site owner to send you a reset link.", code=400)
+    try:
+        found = await run_in_threadpool(accounts.create_reset_token, body.email, _client(request))
+    except accounts.AccountError as exc:
+        return R.error(msg=str(exc), code=429)
+    if found:
+        user, token = found
+        background.add_task(_send_reset_email, user, f"{site}/reset-password?token={token}")
+    # Same answer either way, so this can't be used to find out who has an account.
+    return R.success(msg="If an account uses that email, a reset link is on its way.")
+
+
+@router.post("/auth/reset_password")
+async def reset_password(body: ResetBody):
+    try:
+        user, token = await run_in_threadpool(accounts.reset_password, body.token, body.password)
+    except accounts.AccountError as exc:
+        return R.error(msg=str(exc), code=400)
+    return R.success({"token": token, "user": await run_in_threadpool(_me, user)})
+
+
+@router.post("/sensei/admin/reset_link")
+async def admin_reset_link(body: ResetLinkBody, request: Request):
+    """Owners can make a reset link for someone who is locked out (useful without email set up)."""
+    if not _user(request).is_admin:
+        return R.error(msg="Only the owner can do this", code=403)
+    site = _site_url(request) or (request.headers.get("origin") or "").rstrip("/")
+    try:
+        found = await run_in_threadpool(accounts.create_reset_token, body.email, _client(request), 24 * 60)
+    except accounts.AccountError as exc:
+        return R.error(msg=str(exc), code=429)
+    if not found:
+        return R.error(msg="No account uses that email.", code=404)
+    return R.success({"link": f"{site}/reset-password?token={found[1]}", "expires_in_hours": 24})
 
 
 @router.post("/auth/logout")

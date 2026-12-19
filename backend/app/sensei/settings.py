@@ -74,3 +74,8 @@ def daily_video_limit_seconds() -> int:
 
 def max_figures() -> int:
     return max(1, _int("SENSEI_MAX_FIGURES", 40))
+
+
+def app_url() -> str:
+    """The site's public address (e.g. https://sensei.vercel.app), used in password-reset links."""
+    return (os.getenv("SENSEI_APP_URL") or "").strip().rstrip("/")

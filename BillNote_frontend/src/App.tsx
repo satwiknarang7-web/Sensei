@@ -12,6 +12,7 @@ import Index from '@/pages/Index.tsx'
 import { HomePage } from './pages/HomePage/Home.tsx'
 import LandingPage from '@/pages/Landing'
 import AuthPage from '@/pages/Auth'
+import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/Auth/PasswordReset'
 import AccountPage from '@/pages/Account'
 import { useAuthStore } from '@/store/authStore'
 import { NEED_KEY_EVENT } from '@/utils/request'
@@ -119,6 +120,8 @@ function App() {
             <Route path="/" element={isTauri ? <Navigate to="/app" replace /> : <GuestOnly><LandingPage /></GuestOnly>} />
             <Route path="/login" element={backendGate(<GuestOnly><AuthPage mode="login" /></GuestOnly>)} />
             <Route path="/signup" element={backendGate(<GuestOnly><AuthPage mode="signup" /></GuestOnly>)} />
+            <Route path="/forgot-password" element={backendGate(<GuestOnly><ForgotPasswordPage /></GuestOnly>)} />
+            <Route path="/reset-password" element={backendGate(<ResetPasswordPage />)} />
             <Route path="/account" element={backendGate(<RequireAuth><AccountPage /></RequireAuth>)} />
             <Route path="/onboarding" element={<Onboarding />} />
             <Route path="/app" element={backendGate(<RequireAuth><OnboardingGuard><Index /></OnboardingGuard></RequireAuth>)}>

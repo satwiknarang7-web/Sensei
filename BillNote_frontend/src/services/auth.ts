@@ -15,6 +15,7 @@ export interface SenseiStatus {
   accounts: boolean
   signup_needs_invite: boolean
   shared_key: boolean
+  password_reset_email?: boolean
 }
 
 interface AuthResult {
@@ -49,3 +50,12 @@ export const changePassword = (current_password: string, new_password: string): 
   request.post('/auth/password', { current_password, new_password }, quiet)
 
 export const getMyTasks = (): Promise<string[]> => request.get('/my_tasks', quiet)
+
+export const forgotPassword = (email: string): Promise<void> =>
+  request.post('/auth/forgot_password', { email }, { ...quiet, timeout: 30000 })
+
+export const resetPassword = (token: string, password: string): Promise<AuthResult> =>
+  request.post('/auth/reset_password', { token, password }, quiet)
+
+export const makeResetLink = (email: string): Promise<{ link: string; expires_in_hours: number }> =>
+  request.post('/sensei/admin/reset_link', { email }, quiet)

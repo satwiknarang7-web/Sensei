@@ -17,6 +17,7 @@ interface AuthState {
   logOut: () => Promise<void>
   refresh: () => Promise<void>
   setUser: (user: SenseiUser) => void
+  resetPassword: (token: string, password: string) => Promise<void>
 }
 
 const LAST_USER_KEY = 'sensei-last-user'
@@ -128,6 +129,13 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   },
 
   setUser: user => set({ user }),
+
+  resetPassword: async (token, password) => {
+    const { token: session, user } = await api.resetPassword(token, password)
+    setSession(session)
+    set({ status: 'signed_in', user })
+    switchUser(user)
+  },
 }))
 
 // The API client fires this when the server rejects the session (expired or revoked).

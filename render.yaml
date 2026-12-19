@@ -29,3 +29,9 @@ services:
         sync: false
       - key: SENSEI_SECRET_KEY
         generateValue: true
+      - key: SENSEI_APP_URL
+        sync: false
+      - key: SENSEI_BREVO_API_KEY
+        sync: false
+      - key: SENSEI_MAIL_FROM
+        sync: false

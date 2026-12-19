@@ -38,7 +38,7 @@ Additional required instructions (follow every one):
 '''
 
 SENSEI_FORMATS = {
-    "toc": "- Add a short table of contents of the `##` headings at the top (no time links inside it).",
+    "toc": "- Add a short table of contents at the top: a bulleted list of the section titles as links, e.g. `- [1. How TCP works](#1-how-tcp-works)`. Write the titles only, with no `#` marks and no time links.",
     "link": (
         "- **Time markers (important):** at the end of every `##` heading line, append the start time of that topic "
         "as `*Content-[mm:ss]` (or `*Content-[h:mm:ss]` past one hour), e.g. `## How TCP works *Content-[04:16]`."

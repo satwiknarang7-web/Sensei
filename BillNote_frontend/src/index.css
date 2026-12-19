@@ -227,3 +227,63 @@ h1, h2, h3, .font-display {
 .sensei-brush-underline {
   background-image: linear-gradient(transparent 62%, rgba(196, 66, 48, 0.22) 62%, rgba(196, 66, 48, 0.22) 88%, transparent 88%);
 }
+
+/* Notes: replace GitHub's markdown colours with Sensei's (the "html" prefix wins over
+   github-markdown-css, which loads after this file) */
+html .markdown-body {
+  --fgColor-default: #2a241d;
+  --fgColor-muted: #6b6155;
+  --fgColor-accent: #c44230;
+  --bgColor-default: transparent;
+  --borderColor-default: #e6dccb;
+  --borderColor-muted: #ece3d4;
+  --bgColor-muted: #f4ecdf;
+  background: transparent !important;
+  color: #2a241d;
+  font-family: var(--font-sans, 'Inter', system-ui, sans-serif);
+  font-size: 16px;
+  line-height: 1.75;
+}
+html .markdown-body h1,
+html .markdown-body h2,
+html .markdown-body h3 {
+  font-family: var(--font-display);
+  border-color: #e6dccb;
+}
+html .markdown-body a,
+html .markdown-body a:visited {
+  color: #c44230;
+  text-decoration-color: rgb(196 66 48 / 0.35);
+}
+html .markdown-body a:hover {
+  text-decoration-color: currentColor;
+}
+html .markdown-body ul ul,
+html .markdown-body ol ul {
+  margin-top: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+html .markdown-body table tr {
+  background: transparent;
+}
+html .markdown-body table tr:nth-child(2n) {
+  background: #f7f0e4;
+}
+html .markdown-body table th,
+html .markdown-body table td {
+  border-color: #e6dccb;
+}
+html .markdown-body code:not(pre code) {
+  background: #f1e8d9;
+  color: #8a2e21;
+}
+html .markdown-body pre {
+  background: #f4ecdf;
+}
+html .markdown-body hr {
+  background: #e6dccb;
+}
+html .markdown-body blockquote {
+  border-left-color: #e2c4b5;
+  color: #6b6155;
+}

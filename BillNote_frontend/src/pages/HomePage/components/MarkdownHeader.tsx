@@ -1,11 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Copy, Download, BrainCircuit, MessageSquare } from 'lucide-react'
+import { Copy, Download, BrainCircuit, MessageSquare, FileText, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { Badge } from '@/components/ui/badge'
 
 interface VersionNote {
   ver_id: string
@@ -76,37 +75,35 @@ export function MarkdownHeader({
     const d = typeof date === 'string' ? new Date(date) : date
     if (isNaN(d.getTime())) return ''
     return d
-      .toLocaleString('zh-CN', {
+      .toLocaleString('en-US', {
+        month: 'short',
+        day: 'numeric',
         year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
+        hour: 'numeric',
         minute: '2-digit',
       })
-      .replace(/\//g, '-')
   }
 
   return (
-    <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b bg-white/95 px-4 py-2 backdrop-blur-sm">
+    <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-neutral-200 bg-[#fffdf8]/95 px-1 pt-1 pb-3 backdrop-blur-sm">
       {/* 左侧区域：版本 + 标签 + 创建时间 */}
-      <div className="flex flex-wrap items-center gap-3">
-        {isMultiVersion && (
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        {isMultiVersion && (currentTask?.markdown?.length || 0) > 1 && (
           <Select value={currentVerId} onValueChange={setCurrentVerId}>
-            <SelectTrigger className="h-8 w-[160px] text-sm">
+            <SelectTrigger className="h-7 w-auto gap-2 rounded-full border-neutral-200 bg-white px-3 text-xs">
               <div className="flex items-center">
                 {(() => {
                   const idx = currentTask?.markdown.findIndex(v => v.ver_id === currentVerId)
-                  return idx !== -1 ? `Version (${currentVerId.slice(-6)})` : ''
+                  return idx !== -1 ? `Version ${(currentTask?.markdown.length || 0) - idx}` : ''
                 })()}
               </div>
             </SelectTrigger>
 
             <SelectContent>
               {(currentTask?.markdown || []).map((v, idx) => {
-                const shortId = v.ver_id.slice(-6)
-                return (
+                                return (
                   <SelectItem key={v.ver_id} value={v.ver_id}>
-                    {`Version (${shortId})`}
+                    {`Version ${(currentTask?.markdown.length || 0) - idx}`}
                   </SelectItem>
                 )
               })}
@@ -114,20 +111,19 @@ export function MarkdownHeader({
           </Select>
         )}
 
-        <Badge variant="secondary" className="bg-pink-100 text-pink-700 hover:bg-pink-200">
-          {modelName}
-        </Badge>
-        <Badge variant="secondary" className="bg-cyan-100 text-cyan-700 hover:bg-cyan-200">
+        <span className="inline-flex items-center rounded-full bg-[var(--color-seal)]/10 px-2.5 py-0.5 text-xs font-medium text-[var(--color-seal)]">
           {styleName}
-        </Badge>
-
-        {createAt && (
-          <div className="text-muted-foreground text-sm">Created: {formatDate(createAt)}</div>
+        </span>
+        {modelName && (
+          <span className="inline-flex items-center rounded-full border border-neutral-200 bg-white px-2.5 py-0.5 text-xs text-neutral-600">
+            {modelName === 'auto' ? 'Gemini' : modelName}
+          </span>
         )}
+        {createAt && <span className="text-xs text-neutral-500">{formatDate(createAt)}</span>}
       </div>
 
       {/* 右侧操作按钮 */}
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-0.5">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -137,7 +133,7 @@ export function MarkdownHeader({
                 }}
                 variant="ghost"
                 size="sm"
-                className="h-8 px-2"
+                className="h-8 px-2.5 text-neutral-600 hover:bg-[var(--color-seal)]/10 hover:text-[var(--color-seal)]"
               >
                 <BrainCircuit className="mr-1.5 h-4 w-4" />
                 <span className="text-sm">{viewMode == 'preview' ? 'Mind map' : 'Notes'}</span>
@@ -149,8 +145,8 @@ export function MarkdownHeader({
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button onClick={handleCopy} variant="ghost" size="sm" className="h-8 px-2">
-                <Copy className="mr-1.5 h-4 w-4" />
+              <Button onClick={handleCopy} variant="ghost" size="sm" className="h-8 px-2.5 text-neutral-600 hover:bg-[var(--color-seal)]/10 hover:text-[var(--color-seal)]">
+                {copied ? <Check className="mr-1.5 h-4 w-4" /> : <Copy className="mr-1.5 h-4 w-4" />}
                 <span className="text-sm">{copied ? 'Copied' : 'Copy'}</span>
               </Button>
             </TooltipTrigger>
@@ -161,9 +157,9 @@ export function MarkdownHeader({
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button onClick={onDownload} variant="ghost" size="sm" className="h-8 px-2">
+              <Button onClick={onDownload} variant="ghost" size="sm" className="h-8 px-2.5 text-neutral-600 hover:bg-[var(--color-seal)]/10 hover:text-[var(--color-seal)]">
                 <Download className="mr-1.5 h-4 w-4" />
-                <span className="text-sm">Export Markdown</span>
+                <span className="text-sm">Export</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent>Download as a Markdown file</TooltipContent>
@@ -178,9 +174,9 @@ export function MarkdownHeader({
                 }}
                 variant="ghost"
                 size="sm"
-                className="h-8 px-2"
+                className="h-8 px-2.5 text-neutral-600 hover:bg-[var(--color-seal)]/10 hover:text-[var(--color-seal)]"
               >
-                {/*<Download className="mr-1.5 h-4 w-4" />*/}
+                <FileText className="mr-1.5 h-4 w-4" />
                 <span className="text-sm">Transcript</span>
               </Button>
             </TooltipTrigger>
@@ -195,7 +191,7 @@ export function MarkdownHeader({
                   onClick={() => setShowChat(showChat ? false : 'half')}
                   variant={showChat ? 'default' : 'ghost'}
                   size="sm"
-                  className="h-8 px-2"
+                  className={showChat ? 'h-8 px-2.5' : 'h-8 px-2.5 text-neutral-600 hover:bg-[var(--color-seal)]/10 hover:text-[var(--color-seal)]'}
                 >
                   <MessageSquare className="mr-1.5 h-4 w-4" />
                   <span className="text-sm">Ask AI</span>

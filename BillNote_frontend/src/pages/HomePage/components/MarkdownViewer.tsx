@@ -517,7 +517,11 @@ const MarkdownViewer: FC<MarkdownViewerProps> = memo(({ status }) => {
                     rehypePlugins={rehypePlugins}
                     components={markdownComponents}
                   >
-                    {selectedContent.replace(/^>\s*(?:来源链接：|Source:)[^\n]*\n*/m, '')}
+                    {selectedContent
+                      .replace(/^>\s*(?:来源链接：|Source:)[^\n]*\n*/m, '')
+                      // Older notes put heading marks inside the table of contents ("[## 1. Intro]")
+                      .replace(/\[#{1,6}\s+/g, '[')
+                      .replace(/^(\s*[-*]\s+)#{1,6}\s+/gm, '$1')}
                   </ReactMarkdown>
                 </div>
               </ScrollArea>

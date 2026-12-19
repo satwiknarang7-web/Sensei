@@ -6,7 +6,7 @@ import SenseiBrand from '@/components/SenseiBrand'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuthStore } from '@/store/authStore'
-import { changePassword, removeGeminiKey, saveGeminiKey } from '@/services/auth'
+import { changePassword, makeResetLink, removeGeminiKey, saveGeminiKey } from '@/services/auth'
 
 const card = 'rounded-2xl bg-[#fffaf1] p-6 shadow-sm ring-1 ring-black/5 sm:p-8'
 const sealButton =
@@ -14,6 +14,56 @@ const sealButton =
 
 function minutes(seconds: number) {
   return Math.round(seconds / 60)
+}
+
+function OwnerResetLink() {
+  const [email, setEmail] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [link, setLink] = useState('')
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    setLink('')
+    try {
+      const res = await makeResetLink(email.trim())
+      setLink(res.link)
+      await navigator.clipboard?.writeText(res.link).catch(() => undefined)
+      toast.success('Reset link copied')
+    } catch (err: any) {
+      toast.error(err?.msg || 'Could not make a reset link.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className={card}>
+      <h2 className="font-display text-xl font-bold">Help someone back in</h2>
+      <p className="mt-1 text-sm text-neutral-600">
+        Make a password reset link for a student who is locked out, then send it to them yourself. It works once, for 24 hours.
+      </p>
+      <form onSubmit={submit} className="mt-4 flex flex-wrap gap-3">
+        <Input
+          type="email"
+          required
+          placeholder="student@example.com"
+          value={email}
+          onChange={e => setEmail(e.target.value)}
+          className="min-w-0 flex-1 bg-white"
+        />
+        <button type="submit" disabled={busy} className={sealButton}>
+          {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+          Make link
+        </button>
+      </form>
+      {link && (
+        <p className="mt-3 rounded-lg bg-white px-3 py-2 font-mono text-xs break-all text-neutral-700 ring-1 ring-black/5">
+          {link}
+        </p>
+      )}
+    </section>
+  )
 }
 
 export default function AccountPage() {
@@ -201,6 +251,8 @@ export default function AccountPage() {
                 </div>
               </form>
             </section>
+
+            {user.is_admin && <OwnerResetLink />}
 
             <section className={`${card} flex flex-wrap items-center justify-between gap-4`}>
               <div>

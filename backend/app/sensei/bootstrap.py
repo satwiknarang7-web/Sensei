@@ -13,7 +13,7 @@ logger = get_logger(__name__)
 # No sign-in needed. image_proxy is loaded by <img> tags, which can't send headers.
 PUBLIC_API_PATHS = {
     "/api/sys_check", "/api/sys_health", "/api/sensei/status", "/api/image_proxy",
-    "/api/auth/signup", "/api/auth/login",
+    "/api/auth/signup", "/api/auth/login", "/api/auth/forgot_password", "/api/auth/reset_password",
 }
 
 # Server-wide settings and the owner's provider keys: admins only (SENSEI_ADMIN_EMAILS).

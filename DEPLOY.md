@@ -53,6 +53,21 @@ requests to improve its products.
 - Optional: `SENSEI_SIGNUP_CODE` requires an invite code to sign up; `SENSEI_SHARED_KEY=true` lets people
   without a key use the server key (it is then shared by everyone).
 
+## Password reset emails (optional, free)
+"Forgot password?" emails a one-hour reset link. Without email set up, students are told to ask you, and
+you can make a 24-hour reset link for them under **Account → Help someone back in**.
+
+To turn on emails with Brevo (free, 300 emails a day, no domain needed):
+1. Sign up at https://www.brevo.com, then **Senders, domains & dedicated IPs → Senders → Add a sender**
+   and verify the address emails should come from.
+2. **SMTP & API → API keys → Generate a new API key**.
+3. In Render → sensei-backend → **Environment**, add `SENSEI_BREVO_API_KEY` (the key),
+   `SENSEI_MAIL_FROM` (the verified address) and `SENSEI_APP_URL` (your Vercel URL, e.g.
+   `https://sensei.vercel.app`, no trailing slash).
+
+Render's free tier blocks SMTP ports, which is why an email API is used. Resend
+(`SENSEI_RESEND_API_KEY`) works too, but only sends to other people once you verify your own domain.
+
 ## Good to know
 - **Render's free tier sleeps** after 15 minutes without visits; the first request then takes about a minute.
   It has 512 MB of memory: plenty for Sensei study notes (the backend idles at ~150 MB), but local Whisper

@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react'
+import { FormEvent, ReactNode, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import hero from '@/assets/sensei-hero.jpg'
@@ -55,10 +55,7 @@ export default function AuthPage({ mode }: Props) {
   }
 
   return (
-    <div className="sensei-paper grid h-screen overflow-y-auto md:grid-cols-[1fr_1.1fr]">
-      <div className="flex flex-col px-6 py-8 sm:px-12">
-        <SenseiBrand />
-        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
+    <AuthShell>
           <h1 className="font-display text-3xl font-bold">
             {isSignup ? 'Create your account' : 'Welcome back'}
           </h1>
@@ -80,7 +77,18 @@ export default function AuthPage({ mode }: Props) {
               <Input id="email" type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="password">Password</Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password">Password</Label>
+                {!isSignup && (
+                  <Link
+                    to="/forgot-password"
+                    state={{ email: email.trim() }}
+                    className="text-xs font-medium text-[var(--color-seal)] hover:underline"
+                  >
+                    Forgot password?
+                  </Link>
+                )}
+              </div>
               <Input
                 id="password"
                 type="password"
@@ -121,7 +129,17 @@ export default function AuthPage({ mode }: Props) {
               {isSignup ? 'Log in' : 'Create a free account'}
             </Link>
           </p>
-        </div>
+    </AuthShell>
+  )
+}
+
+/** The two-column layout shared by the login, sign-up and password pages. */
+export function AuthShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="sensei-paper grid h-screen overflow-y-auto md:grid-cols-[1fr_1.1fr]">
+      <div className="flex flex-col px-6 py-8 sm:px-12">
+        <SenseiBrand />
+        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">{children}</div>
       </div>
       <div className="relative hidden overflow-hidden md:block">
         <img src={hero} alt="" className="absolute inset-0 h-full w-full object-cover object-[75%_center]" />

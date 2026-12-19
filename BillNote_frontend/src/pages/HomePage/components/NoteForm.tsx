@@ -12,8 +12,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 
-import { Info, Loader2, Plus } from 'lucide-react'
-import { Alert, AlertDescription } from '@/components/ui/alert.tsx'
+import { Info, Loader2, Plus, ChevronDown } from 'lucide-react'
 import { generateNote } from '@/services/note.ts'
 import { uploadFile } from '@/services/upload.ts'
 import { useTaskStore } from '@/store/taskStore'
@@ -91,13 +90,13 @@ export type NoteFormValues = z.infer<typeof formSchema>
 
 /* -------------------- 可复用子组件 -------------------- */
 const SectionHeader = ({ title, tip }: { title: string; tip?: string }) => (
-  <div className="my-3 flex items-center justify-between">
-    <h2 className="block">{title}</h2>
+  <div className="mb-2 flex items-center justify-between">
+    <span className="text-[11px] font-semibold tracking-[0.12em] text-neutral-500 uppercase">{title}</span>
     {tip && (
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger asChild>
-            <Info className="hover:text-primary h-4 w-4 cursor-pointer text-neutral-400" />
+            <Info className="hover:text-primary h-3.5 w-3.5 cursor-pointer text-neutral-400" />
           </TooltipTrigger>
           <TooltipContent className="text-xs">{tip}</TooltipContent>
         </Tooltip>
@@ -115,9 +114,9 @@ const CheckboxGroup = ({
   onChange: (v: string[]) => void
   disabledMap: Record<string, boolean>
 }) => (
-  <div className="flex flex-wrap space-x-1.5">
+  <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
     {noteFormats.map(({ label, value: v }) => (
-      <label key={v} className="flex items-center space-x-2">
+      <label key={v} className="flex cursor-pointer items-center gap-2 text-sm text-neutral-700">
         <Checkbox
           checked={value.includes(v)}
           disabled={disabledMap[v]}
@@ -125,7 +124,7 @@ const CheckboxGroup = ({
             onChange(checked ? [...value, v] : value.filter(x => x !== v))
           }
         />
-        <span>{label}</span>
+        <span className="truncate">{label}</span>
       </label>
     ))}
   </div>
@@ -277,7 +276,7 @@ const NoteForm = () => {
       <div className="flex gap-2">
         <Button
           type="submit"
-          className={!editing ? 'w-full' : 'w-2/3' + ' bg-primary'}
+          className="min-w-0 flex-1"
           disabled={generating}
         >
           {generating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -285,9 +284,9 @@ const NoteForm = () => {
         </Button>
 
         {editing && (
-          <Button type="button" variant="outline" className="w-1/3" onClick={handleCreateNew}>
-            <Plus className="mr-2 h-4 w-4" />
-            New notes
+          <Button type="button" variant="outline" className="shrink-0 bg-white px-3" onClick={handleCreateNew} title="Start new notes">
+            <Plus className="h-4 w-4" />
+            New
           </Button>
         )}
       </div>
@@ -298,13 +297,14 @@ const NoteForm = () => {
   return (
     <div className="h-full w-full">
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-4">
+        <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-5">
           {/* 顶部按钮 */}
           <FormButton></FormButton>
 
           {/* 视频链接 & 平台 */}
+          <div>
           <SectionHeader title="Video link" tip="Paste a YouTube link (other platforms also work)" />
-          <div className="flex gap-2">
+          <div className="flex flex-col gap-2">
             {/* 平台选择 */}
 
             <FormField
@@ -319,7 +319,7 @@ const NoteForm = () => {
                     defaultValue={field.value}
                   >
                     <FormControl>
-                      <SelectTrigger className="w-32">
+                      <SelectTrigger className="w-full bg-white">
                         <SelectValue />
                       </SelectTrigger>
                     </FormControl>
@@ -349,7 +349,7 @@ const NoteForm = () => {
                       <Input disabled={!!editing} placeholder="Local video path" {...field} />
                     </>
                   ) : (
-                    <Input disabled={!!editing} placeholder="https://www.youtube.com/watch?v=..." {...field} />
+                    <Input className="bg-white" disabled={!!editing} placeholder="Paste a YouTube link" {...field} />
                   )}
                   <FormMessage style={{ display: 'none' }} />
                 </FormItem>
@@ -403,13 +403,14 @@ const NoteForm = () => {
               </FormItem>
             )}
           />
-          <div className="grid grid-cols-2 gap-2">
+          </div>
+          <div className="grid grid-cols-1 gap-5">
             {/* 模型选择 */}
             {!isAdmin ? (
               <FormItem>
                 <SectionHeader title="AI model" tip="Runs on your own free Gemini key" />
-                <div className="flex h-9 items-center rounded-md border border-neutral-200 bg-white px-3 text-sm text-neutral-600">
-                  Gemini (your key)
+                <div className="flex h-9 items-center gap-2 truncate rounded-md border border-neutral-200 bg-white px-3 text-sm text-neutral-700">
+                  Gemini <span className="text-neutral-400">· your key</span>
                 </div>
               </FormItem>
             ) : modelList.length>0?(     <FormField
@@ -428,7 +429,7 @@ const NoteForm = () => {
                      defaultValue={field.value}
                    >
                      <FormControl>
-                       <SelectTrigger className="w-full min-w-0 truncate">
+                       <SelectTrigger className="w-full min-w-0 truncate bg-white">
                          <SelectValue />
                        </SelectTrigger>
                      </FormControl>
@@ -446,9 +447,7 @@ const NoteForm = () => {
              />): (
                <FormItem>
                  <SectionHeader title="AI model" tip="Gemini is set up automatically when GEMINI_API_KEY is configured" />
-                  <Button type={'button'} variant={
-                    'outline'
-                  } onClick={()=>{goModelAdd()}}>Add a model first</Button>
+                  <Button type={'button'} variant={'outline'} className="w-full justify-start bg-white" onClick={()=>{goModelAdd()}}>Add a model first</Button>
                  <FormMessage />
                </FormItem>
              )
@@ -468,7 +467,7 @@ const NoteForm = () => {
                     defaultValue={field.value}
                   >
                     <FormControl>
-                      <SelectTrigger className="w-full min-w-0 truncate">
+                      <SelectTrigger className="w-full min-w-0 truncate bg-white">
                         <SelectValue />
                       </SelectTrigger>
                     </FormControl>
@@ -485,34 +484,41 @@ const NoteForm = () => {
               )}
             />
           </div>
+          <details className="group rounded-xl border border-neutral-200 bg-white/50 open:bg-white/70">
+            <summary className="flex cursor-pointer list-none items-center justify-between px-3.5 py-3 text-sm font-medium text-neutral-700 select-none [&::-webkit-details-marker]:hidden">
+              Advanced options
+              <ChevronDown className="h-4 w-4 text-neutral-400 transition group-open:rotate-180" />
+            </summary>
+            <div className="space-y-5 border-t border-neutral-200 px-3.5 pt-4 pb-4">
           {/* 视频理解 */}
+          <div>
           <SectionHeader title="Video understanding" tip="Send sampled frames to a vision model (not needed for Sensei study notes)" />
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-3">
             <FormField
               control={form.control}
               name="video_understanding"
               render={({ field }) => (
                 <FormItem>
-                  <div className="flex items-center gap-2">
-                    <FormLabel>Enable</FormLabel>
+                  <label className="flex cursor-pointer items-center gap-2 text-sm text-neutral-700">
                     <Checkbox
                       checked={videoUnderstandingEnabled}
                       onCheckedChange={v => form.setValue('video_understanding', v)}
                     />
-                  </div>
+                    Send video frames to the model
+                  </label>
                   <FormMessage />
                 </FormItem>
               )}
             />
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3">
               {/* 采样间隔 */}
               <FormField
                 control={form.control}
                 name="video_interval"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Sampling interval (seconds)</FormLabel>
+                    <FormLabel className="text-xs text-neutral-500">Every (seconds)</FormLabel>
                     <Input disabled={!videoUnderstandingEnabled} type="number" {...field} />
                     <FormMessage />
                   </FormItem>
@@ -524,22 +530,22 @@ const NoteForm = () => {
                 name="grid_size"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Grid size (columns × rows)</FormLabel>
-                    <div className="flex items-center space-x-2">
+                    <FormLabel className="text-xs text-neutral-500">Grid (cols × rows)</FormLabel>
+                    <div className="flex items-center gap-1.5">
                       <Input
                         disabled={!videoUnderstandingEnabled}
                         type="number"
                         value={field.value?.[0] || 3}
                         onChange={e => field.onChange([+e.target.value, field.value?.[1] || 3])}
-                        className="w-16"
+                        className="min-w-0 flex-1"
                       />
-                      <span>x</span>
+                      <span className="text-neutral-400">×</span>
                       <Input
                         disabled={!videoUnderstandingEnabled}
                         type="number"
                         value={field.value?.[1] || 3}
                         onChange={e => field.onChange([field.value?.[0] || 3, +e.target.value])}
-                        className="w-16"
+                        className="min-w-0 flex-1"
                       />
                     </div>
                     <FormMessage />
@@ -547,11 +553,10 @@ const NoteForm = () => {
                 )}
               />
             </div>
-            <Alert variant="warning" className="text-sm">
-              <AlertDescription>
-                <strong>Tip:</strong> video understanding needs a vision-capable model.
-              </AlertDescription>
-            </Alert>
+            <p className="text-xs leading-relaxed text-neutral-500">
+              Needs a vision-capable model. Not needed for Sensei study notes, which already watch the video.
+            </p>
+          </div>
           </div>
 
           {/* 笔记格式 */}
@@ -581,11 +586,13 @@ const NoteForm = () => {
             render={({ field }) => (
               <FormItem>
                 <SectionHeader title="Extra instructions" tip="Added to the end of the AI prompt" />
-                <Textarea placeholder="e.g. Focus on the formulas and worked examples…" {...field} />
+                <Textarea className="min-h-20 bg-white text-sm" placeholder="e.g. Focus on the formulas and worked examples…" {...field} />
                 <FormMessage />
               </FormItem>
             )}
           />
+            </div>
+          </details>
         </form>
       </Form>
     </div>
