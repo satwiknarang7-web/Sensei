@@ -42,17 +42,25 @@ jobs:
             --exclude '/note_results' --exclude '/static' --exclude '/config' --exclude '/uploads' --exclude '/data' \
             backend/ space/backend/
 
-      - name: Push to Hugging Face
+      - name: Upload to Hugging Face
         if: env.SKIP != '1'
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           HF_SPACE: ${{ vars.HF_SPACE }}
+        # huggingface_hub (not plain git) so binary files such as fonts are stored
+        # the way Hugging Face requires. delete_patterns removes files that were
+        # deleted from backend/ since the last deploy.
         run: |
-          cd space
-          git init -q -b main
-          git config user.email "actions@github.com"
-          git config user.name "GitHub Actions"
-          git add -A
-          git commit -q -m "Deploy ${GITHUB_SHA::7}"
-          HF_USER="${HF_SPACE%%/*}"
-          git push --force "https://${HF_USER}:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE}" main
+          pip install --quiet "huggingface_hub>=0.30"
+          python - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+          HfApi(token=os.environ["HF_TOKEN"]).upload_folder(
+              folder_path="space",
+              repo_id=os.environ["HF_SPACE"],
+              repo_type="space",
+              commit_message=f"Deploy {os.environ['GITHUB_SHA'][:7]}",
+              delete_patterns=["*"],
+          )
+          print("Uploaded to https://huggingface.co/spaces/" + os.environ["HF_SPACE"])
+          PY
