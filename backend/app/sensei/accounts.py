@@ -269,6 +269,15 @@ def user_for_token(token: str) -> Optional[User]:
         db.close()
 
 
+def get_user(user_id: str) -> Optional[User]:
+    db = SessionLocal()
+    try:
+        row = db.get(SenseiUser, user_id)
+        return _to_user(row) if row else None
+    finally:
+        db.close()
+
+
 def set_gemini_key(user_id: str, api_key: Optional[str]) -> None:
     db = SessionLocal()
     try:

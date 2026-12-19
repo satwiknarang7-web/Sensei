@@ -1,19 +1,51 @@
 import { FormEvent, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { ArrowLeft, CheckCircle2, ExternalLink, KeyRound, Loader2, LogOut, Settings2 } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, ExternalLink, KeyRound, Loader2, LogOut } from 'lucide-react'
 import SenseiBrand from '@/components/SenseiBrand'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuthStore } from '@/store/authStore'
-import { changePassword, makeResetLink, removeGeminiKey, saveGeminiKey } from '@/services/auth'
+import { changePassword, makeResetLink, removeGeminiKey, saveGeminiKey, SenseiUser } from '@/services/auth'
 
 const card = 'rounded-2xl bg-[#fffaf1] p-6 shadow-sm ring-1 ring-black/5 sm:p-8'
 const sealButton =
   'sensei-seal inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 font-semibold transition hover:brightness-110 disabled:opacity-60'
 
-function minutes(seconds: number) {
-  return Math.round(seconds / 60)
+function mb(bytes: number) {
+  return bytes < 1024 * 1024 ? `${Math.max(0, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
+}
+
+function Meter({ label, used, limit, text }: { label: string; used: number; limit: number; text: string }) {
+  const pct = Math.min(100, limit ? (used / limit) * 100 : 0)
+  return (
+    <div>
+      <div className="flex justify-between text-xs text-neutral-600">
+        <span className="font-medium">{label}</span>
+        <span>{text}</span>
+      </div>
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-neutral-200">
+        <div className={`h-full rounded-full ${pct >= 90 ? 'bg-[var(--color-seal)]' : 'bg-neutral-600'}`} style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  )
+}
+
+/** Today's use against this Sensei's limits (they keep the free server running for everyone). */
+function UsageSummary({ usage }: { usage: SenseiUser['usage'] }) {
+  if (!usage) return null
+  if (usage.unlimited) {
+    return <p className="mt-6 border-t border-neutral-200 pt-4 text-sm text-neutral-600">As the owner, you have no daily limits.</p>
+  }
+  return (
+    <div className="mt-6 space-y-3 border-t border-neutral-200 pt-4">
+      <Meter label="New sources and study tools today" used={usage.generations_today} limit={usage.generations_limit}
+        text={`${usage.generations_today} of ${usage.generations_limit}`} />
+      <Meter label="Storage" used={usage.storage_bytes} limit={usage.storage_limit_bytes}
+        text={`${mb(usage.storage_bytes)} of ${mb(usage.storage_limit_bytes)}`} />
+      <p className="text-xs text-neutral-500">Daily counts reset at midnight UTC.</p>
+    </div>
+  )
 }
 
 function OwnerResetLink() {
@@ -94,7 +126,7 @@ export default function AccountPage() {
       setUser(updated)
       setKey('')
       toast.success('Gemini key saved')
-      if (welcome) navigate('/app', { replace: true })
+      if (welcome) navigate('/notebooks', { replace: true })
     } catch (err: any) {
       setKeyError(err?.msg || 'Could not save the key.')
     } finally {
@@ -137,9 +169,9 @@ export default function AccountPage() {
     <div className="sensei-paper h-screen overflow-y-auto">
       <header className="border-b border-neutral-200 bg-[var(--color-paper)]/80 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-4">
-          <SenseiBrand to="/app" size="sm" />
-          <Link to="/app" className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-neutral-900">
-            <ArrowLeft className="h-4 w-4" /> Back to notes
+          <SenseiBrand to="/notebooks" size="sm" />
+          <Link to="/notebooks" className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-neutral-900">
+            <ArrowLeft className="h-4 w-4" /> Back to notebooks
           </Link>
         </div>
       </header>
@@ -213,20 +245,18 @@ export default function AccountPage() {
               Remove my key
             </button>
           )}
-          {!user.has_gemini_key && user.can_generate && (
+          {user.uses_shared_key && (
             <p className="mt-4 text-sm text-neutral-500">
-              Until you add one, this Sensei lets you use its shared key.
+              Until you add one, this Sensei lets you use its shared key for a few notes a day.
             </p>
           )}
 
-          <div className="mt-6 border-t border-neutral-200 pt-4 text-sm text-neutral-600">
-            Used today: {minutes(user.video_seconds_used_today)} of {minutes(user.daily_video_limit_seconds)} minutes of video.
-          </div>
+          <UsageSummary usage={user.usage} />
         </section>
 
         {welcome && !user.has_gemini_key && (
           <p className="text-center text-sm text-neutral-500">
-            <Link to="/app" className="underline hover:text-neutral-800">Skip for now</Link>: you can add it later from your account.
+            <Link to="/notebooks" className="underline hover:text-neutral-800">Skip for now</Link>: you can add it later from your account.
           </p>
         )}
 
@@ -260,11 +290,6 @@ export default function AccountPage() {
                 <p className="text-sm text-neutral-500">{user.is_admin ? 'Owner' : 'Student'} · {user.email}</p>
               </div>
               <div className="flex gap-2">
-                {user.is_admin && (
-                  <Link to="/settings" className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 px-4 py-2 text-sm font-medium hover:bg-white">
-                    <Settings2 className="h-4 w-4" /> Owner settings
-                  </Link>
-                )}
                 <button onClick={doLogOut} className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 px-4 py-2 text-sm font-medium hover:bg-white">
                   <LogOut className="h-4 w-4" /> Log out
                 </button>

@@ -117,7 +117,7 @@ export function ResetPasswordPage() {
     setBusy(true)
     try {
       await resetPassword(token, password)
-      navigate('/app', { replace: true })
+      navigate('/notebooks', { replace: true })
     } catch (err: any) {
       setError(err?.msg || 'Something went wrong. Please try again.')
     } finally {

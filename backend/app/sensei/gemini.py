@@ -33,7 +33,7 @@ class GeminiUnavailable(RuntimeError):
 def get_client(api_key: Optional[str] = None):
     key = (api_key or settings.gemini_api_key()).strip()
     if not key:
-        raise GeminiUnavailable("No Gemini API key: add yours in Sensei's settings")
+        raise GeminiUnavailable("Add your free Gemini key on the Account page first.")
     client = _clients.get(key)
     if client is None:
         from google import genai
@@ -141,7 +141,7 @@ def generate_json(parts: List[Any], schema: Type[T], *, low_media_resolution: bo
         try:
             resp = client.models.generate_content(
                 model=resolve_model(),
-                contents=types.Content(role="user", parts=parts),
+                contents=types.Content(role="user", parts=_as_parts(parts)),
                 config=config,
             )
             parsed = getattr(resp, "parsed", None)
@@ -159,3 +159,56 @@ def generate_json(parts: List[Any], schema: Type[T], *, low_media_resolution: bo
             logger.warning(f"[sensei] Gemini busy/limited ({exc}); retrying in {delay:.0f}s")
             time.sleep(delay)
     raise last_exc or RuntimeError("Gemini call failed")
+
+
+def _as_parts(parts: List[Any]) -> list:
+    """Gemini wants Part objects; let callers pass plain strings too."""
+    from google.genai import types
+
+    return [types.Part.from_text(text=p) if isinstance(p, str) else p for p in parts]
+
+
+def generate_text(parts: List[Any], *, max_output_tokens: int = 65536, temperature: float = 0.4,
+                  system: Optional[str] = None, attempts: int = 6) -> str:
+    """Call Gemini for free text (Markdown notes, chat answers)."""
+    from google.genai import types
+
+    client = get_client()
+    config = types.GenerateContentConfig(max_output_tokens=max_output_tokens, temperature=temperature,
+                                         system_instruction=system)
+    last_exc: Optional[Exception] = None
+    for attempt in range(attempts):
+        try:
+            resp = client.models.generate_content(
+                model=resolve_model(),
+                contents=types.Content(role="user", parts=_as_parts(parts)),
+                config=config,
+            )
+            text = getattr(resp, "text", None) or ""
+            if not text.strip():
+                raise ValueError("Gemini returned an empty response")
+            return text
+        except Exception as exc:
+            last_exc = exc
+            delay = _retry_delay(exc, attempt)
+            if delay is None or attempt == attempts - 1:
+                raise
+            logger.warning(f"[sensei] Gemini busy/limited ({exc}); retrying in {delay:.0f}s")
+            time.sleep(delay)
+    raise last_exc or RuntimeError("Gemini call failed")
+
+
+def friendly_error(exc: Exception, doing: str = "reading this") -> str:
+    """A message a student can act on, without internal details."""
+    raw = str(exc)
+    if isinstance(exc, GeminiUnavailable):
+        return str(exc)
+    if "API key not valid" in raw or "API_KEY_INVALID" in raw or "PERMISSION_DENIED" in raw:
+        return "Your Gemini key was refused. Check it on the Account page."
+    if "429" in raw or "RESOURCE_EXHAUSTED" in raw or "quota" in raw.lower():
+        return "Your Gemini key has reached its free limit for now. Try again later (limits reset daily)."
+    if "SAFETY" in raw or "blocked" in raw.lower():
+        return "Gemini declined to process this content."
+    if any(code in raw for code in ("500", "502", "503", "504", "UNAVAILABLE", "DEADLINE")):
+        return "Gemini is busy right now. Try again in a few minutes."
+    return f"Something went wrong while {doing}. Please try again."

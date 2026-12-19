@@ -287,3 +287,23 @@ html .markdown-body blockquote {
   border-left-color: #e2c4b5;
   color: #6b6155;
 }
+
+/* "Watch from 04:16" and figure links in notes play the video on the page. */
+html .markdown-body a.sensei-time-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-seal) 10%, transparent);
+  padding: 0.05rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-seal);
+  text-decoration: none;
+}
+html .markdown-body a.sensei-time-link:hover {
+  background: color-mix(in srgb, var(--color-seal) 18%, transparent);
+}
+html .markdown-body.sensei-notes {
+  background: transparent;
+}

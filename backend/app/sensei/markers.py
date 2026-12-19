@@ -36,7 +36,7 @@ def figure_prompt_block(figures: List[Figure]) -> str:
 
 def _render(fig: Figure, number: int, video_id: str) -> str:
     title = fig.caption or fig.description
-    link = youtube_link(video_id, fig.t)
+    link = youtube_link(fig.video_id or video_id, fig.t)
     if fig.image_url:
         return (
             f"\n![Figure {number}: {title}]({fig.image_url})\n\n"
@@ -45,7 +45,7 @@ def _render(fig: Figure, number: int, video_id: str) -> str:
     return f"\n> 📺 **Figure {number} — {fig.description}** · [watch it in the video ({fmt_time(fig.t)})]({link})\n"
 
 
-def replace_figure_markers(markdown: str, figures: List[Figure], video_id: str) -> str:
+def replace_figure_markers(markdown: str, figures: List[Figure], video_id: str = "") -> str:
     """Swap *Figure-[f_XXX] markers for images/links; list unused important figures at the end."""
     by_id = {f.id: f for f in figures}
     used: List[str] = []

@@ -16,7 +16,6 @@ Image.init()
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from app.sensei import usage  # noqa: E402
 from app.sensei.frames import Figure, dhash, select_moments, sharpness  # noqa: E402
 from app.sensei.markers import figure_prompt_block, fmt_time, replace_figure_markers  # noqa: E402
 from app.sensei.watch import VisualMoment, WatchResult, WatchSection, _fix_offsets, _parts  # noqa: E402
@@ -97,37 +96,3 @@ class TestFrames(unittest.TestCase):
             im.save(drawn)
             self.assertGreater(sharpness(drawn), sharpness(blank))
             self.assertNotEqual(dhash(drawn), dhash(blank))
-
-
-class TestUsage(unittest.TestCase):
-    def test_daily_limit(self):
-        with tempfile.TemporaryDirectory() as d:
-            usage.USAGE_FILE = Path(d) / "usage.json"
-            os.environ["SENSEI_DAILY_VIDEO_LIMIT_SECONDS"] = "100"
-            usage.check_and_add(60)
-            with self.assertRaises(usage.DailyVideoLimitReached):
-                usage.check_and_add(60)
-            self.assertEqual(usage.used_today(), 60)
-            self.assertEqual(list(json.loads(usage.USAGE_FILE.read_text()).values()), [{"server": 60}])
-            os.environ.pop("SENSEI_DAILY_VIDEO_LIMIT_SECONDS")
-
-    def test_each_user_has_their_own_allowance(self):
-        from app.sensei.context import acting_as
-        with tempfile.TemporaryDirectory() as d:
-            usage.USAGE_FILE = Path(d) / "usage.json"
-            os.environ["SENSEI_DAILY_VIDEO_LIMIT_SECONDS"] = "100"
-            try:
-                with acting_as("alice", "key-a"):
-                    usage.check_and_add(90)
-                with acting_as("bob", "key-b"):
-                    usage.check_and_add(90)  # Bob's key has its own allowance
-                    with self.assertRaises(usage.DailyVideoLimitReached):
-                        usage.check_and_add(20)
-                self.assertEqual(usage.used_today("alice"), 90)
-                self.assertEqual(usage.used_today("bob"), 90)
-            finally:
-                os.environ.pop("SENSEI_DAILY_VIDEO_LIMIT_SECONDS")
-
-
-if __name__ == "__main__":
-    unittest.main()

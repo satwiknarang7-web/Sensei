@@ -22,7 +22,8 @@ from starlette.staticfiles import StaticFiles
 
 load_dotenv()
 
-from app.sensei import accounts, file_sync, jobs, migrate, models, security  # noqa: E402
+from app.sensei import accounts, file_sync, jobs, migrate, models, notes, security, sources  # noqa: E402
+from app.sensei import notebooks as notebooks_router  # noqa: E402
 from app.sensei import router as sensei_router  # noqa: E402
 from app.sensei.http import fail  # noqa: E402
 from app.utils.logger import get_logger  # noqa: E402
@@ -42,6 +43,8 @@ async def lifespan(app: FastAPI):
         accounts.init()
         models.init()
         migrate.run_once()
+        sources.register()
+        notes.register()
         jobs.start()
         logger.info("[startup] Sensei is ready")
     except Exception:
@@ -53,6 +56,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Sensei", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(sensei_router.router, prefix="/api")
+app.include_router(notebooks_router.router, prefix="/api")
 
 
 @app.exception_handler(StarletteHTTPException)

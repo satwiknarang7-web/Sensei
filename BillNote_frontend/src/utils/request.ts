@@ -79,6 +79,10 @@ request.interceptors.response.use(
     const suppress = error?.config?.suppressToast === true
     // 网络/服务器错误
     const res = error?.response?.data as IResponse | undefined;
+    if (res?.data?.need_key) {
+      window.dispatchEvent(new Event(NEED_KEY_EVENT))
+      return Promise.reject(res)
+    }
     if (res) {
       // 如果后端有返回错误信息，则显示后端信息
       if (!suppress) toast.error(res.msg || 'Server error. Please try again.');

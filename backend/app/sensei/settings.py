@@ -30,10 +30,6 @@ def gemini_api_key() -> str:
     return (current_gemini_key() or server_gemini_key()).strip()
 
 
-def shared_key_enabled() -> bool:
-    """Let users without their own key use the server's key (off by default)."""
-    return _bool("SENSEI_SHARED_KEY", False)
-
 
 def admin_emails() -> set:
     return {e.strip().lower() for e in (os.getenv("SENSEI_ADMIN_EMAILS") or "").split(",") if e.strip()}
@@ -43,10 +39,6 @@ def signup_code() -> str:
     """Optional invite code required to sign up. Empty = anyone can sign up."""
     return (os.getenv("SENSEI_SIGNUP_CODE") or "").strip()
 
-
-def auto_index_enabled() -> bool:
-    """Build the "Ask AI" search index right after each note (needs ~300 MB extra memory)."""
-    return _bool("SENSEI_AUTO_INDEX", False)
 
 
 def gemini_model() -> str:
@@ -66,10 +58,6 @@ def watch_part_seconds() -> int:
     """Length of each video part sent to Gemini (keeps requests under free-tier token limits)."""
     return max(300, _int("SENSEI_WATCH_PART_SECONDS", 1800))
 
-
-def daily_video_limit_seconds() -> int:
-    """Free tier allows 8 hours of YouTube video per day."""
-    return _int("SENSEI_DAILY_VIDEO_LIMIT_SECONDS", 8 * 3600)
 
 
 def max_figures() -> int:

@@ -11,7 +11,7 @@ const NotFoundPage = () => {
       <div className="text-center">
         <h1 className="mb-4 text-4xl font-bold">This page doesn't exist</h1>
         <p className="mb-4 text-lg">Check the address, or go back to your notes.</p>
-        <Button onClick={() => navigate('/app')} className="hover:underline">
+        <Button onClick={() => navigate('/notebooks')} className="hover:underline">
           Back to notes
         </Button>
       </div>

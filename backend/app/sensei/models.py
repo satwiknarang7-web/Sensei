@@ -8,7 +8,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import BigInteger, Column, DateTime, Index, Integer, LargeBinary, String, Text
+from sqlalchemy import BigInteger, Boolean, Column, DateTime, Index, Integer, LargeBinary, String, Text
 
 from app.db.engine import Base, get_engine
 
@@ -66,6 +66,8 @@ class Source(Base):
     content = Column(Text, nullable=True)
     meta = Column(Text, nullable=True)  # JSON: cover, channel, video_id ...
     size_bytes = Column(Integer, nullable=False, default=0)
+    selected = Column(Boolean, nullable=False, default=True)  # ticked: used by chat and study tools
+    upload = Column(LargeBinary, nullable=True)  # an uploaded PDF, kept only until it has been read
     created_at = Column(DateTime(timezone=True), nullable=False, default=now)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=now)
 
@@ -79,8 +81,9 @@ class Figure(Base):
     figure_key = Column(String(32), nullable=False)  # the f_001 id used in notes
     t = Column(Integer, nullable=False)
     caption = Column(Text, nullable=True)
+    info = Column(Text, nullable=True)  # JSON: type, description, on_screen_text, importance
     mime = Column(String(32), nullable=False, default="image/jpeg")
-    data = Column(LargeBinary, nullable=False)
+    data = Column(LargeBinary, nullable=True)  # None when the frame couldn't be grabbed (link only)
     created_at = Column(DateTime(timezone=True), nullable=False, default=now)
 
 

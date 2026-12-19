@@ -45,7 +45,7 @@ export default function AuthPage({ mode }: Props) {
         navigate('/account?welcome=1', { replace: true })
       } else {
         await logIn(email.trim(), password)
-        navigate('/app', { replace: true })
+        navigate('/notebooks', { replace: true })
       }
     } catch (err: any) {
       setError(err?.msg || 'Something went wrong. Please try again.')

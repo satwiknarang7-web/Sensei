@@ -7,7 +7,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-MODULES_WITH_SESSIONS = ["accounts", "limits", "jobs", "migrate"]
+MODULES_WITH_SESSIONS = ["accounts", "limits", "jobs", "migrate", "notebooks", "sources", "notes"]
 
 
 @pytest.fixture()

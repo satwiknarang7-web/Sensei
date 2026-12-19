@@ -4,6 +4,8 @@ import logo from '@/assets/sensei-logo.png'
 interface Props {
   to?: string
   size?: 'sm' | 'md' | 'lg'
+  /** Hide the word on phones (the logo stays). */
+  compact?: boolean
   className?: string
 }
 
@@ -14,12 +16,12 @@ const sizes = {
 }
 
 /** The Sensei seal and wordmark. */
-export default function SenseiBrand({ to = '/', size = 'md', className = '' }: Props) {
+export default function SenseiBrand({ to = '/', size = 'md', className = '', compact = false }: Props) {
   const s = sizes[size]
   return (
     <Link to={to} className={`flex items-center gap-2.5 ${className}`} aria-label="Sensei home">
       <img src={logo} alt="" className={`${s.img} select-none`} draggable={false} />
-      <span className={`font-display ${s.text} font-bold tracking-tight text-[var(--color-ink)]`}>
+      <span className={`${compact ? 'hidden sm:inline ' : ''}font-display ${s.text} font-bold tracking-tight text-[var(--color-ink)]`}>
         Sensei
       </span>
     </Link>

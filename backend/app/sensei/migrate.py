@@ -53,6 +53,10 @@ def migrate_one(db, task_id: str, user_id: str, note_dir: Path) -> bool:
     platform = meta.get("platform") or "youtube"
     url = f"https://www.youtube.com/watch?v={video_id}" if platform == "youtube" and video_id else None
     segments = _segments(note.get("transcript") or {})
+    if video_id:
+        from app.sensei.notes import replace_time_markers
+
+        markdown = replace_time_markers(markdown, {1: video_id})  # v1 kept "*Content-[04:16]" markers raw
 
     notebook = models.Notebook(user_id=user_id, title=title, emoji="📘")
     db.add(notebook)

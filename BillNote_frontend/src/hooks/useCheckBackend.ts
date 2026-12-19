@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 //   不再像旧实现 while(true) 无限转
 // - 轮询间隔 2s：比旧的 10s 更敏感，桌面端 sidecar 5-15s 解压期内能尽快感知就绪
 // - 单次请求超时 5s，避免连接 hang 拖到下一轮
-const TOTAL_TIMEOUT_MS = 180_000 // SENSEI: free Hugging Face Spaces can take 1-3 min to wake up
+const TOTAL_TIMEOUT_MS = 180_000 // a free Render server can take 1-3 min to wake up
 const POLL_INTERVAL_MS = 2_000
 const PROBE_TIMEOUT_MS = 5_000
 
@@ -19,7 +19,7 @@ function getBackendBase(): string {
 }
 
 async function probeSysCheck(): Promise<boolean> {
-  const url = `${getBackendBase()}/sys_check`
+  const url = `${getBackendBase()}/sys_health`
   const ctrl = new AbortController()
   const t = setTimeout(() => ctrl.abort(), PROBE_TIMEOUT_MS)
   try {

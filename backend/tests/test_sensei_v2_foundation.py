@@ -244,7 +244,7 @@ def test_v1_notes_become_notebooks(db, owner_env, tmp_path, monkeypatch):
     kid = student()
     monkeypatch.setenv("NOTE_OUTPUT_DIR", str(tmp_path))
     (tmp_path / "task1.json").write_text(json.dumps({
-        "markdown": "# Photosynthesis\n\nLight becomes sugar.",
+        "markdown": "# Photosynthesis\n\n## Light *Content-[01:05]\n\nLight becomes sugar.",
         "audio_meta": {"title": "Photosynthesis", "video_id": "abcdefghijk", "platform": "youtube", "duration": 600},
         "transcript": {"language": "en", "segments": [{"start": 0, "end": 5, "text": "Hello"}]},
     }), encoding="utf-8")
@@ -262,6 +262,7 @@ def test_v1_notes_become_notebooks(db, owner_env, tmp_path, monkeypatch):
     assert src.url == "https://www.youtube.com/watch?v=abcdefghijk" and src.status == "ready"
     assert models.loads(src.content)["segments"][0]["text"] == "Hello"
     assert out.kind == "notes" and "Light becomes sugar" in out.content
+    assert "[▶ Watch from 01:05](https://www.youtube.com/watch?v=abcdefghijk&t=65s)" in out.content
 
 
 def test_workers_pick_up_new_work_without_polling(db, owner_env):

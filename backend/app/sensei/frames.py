@@ -37,20 +37,15 @@ class Figure:
     caption: str = ""
     sharpness: float = 0.0
     hash: Optional[int] = field(default=None, repr=False)
+    video_id: Optional[str] = None  # set when notes combine several videos
 
 
 def _stream_url(video_url: str) -> tuple[str, dict]:
     import yt_dlp
 
-    from app.downloaders.youtube_downloader import _apply_proxy
+    from app.sensei.youtube import ytdlp_options
 
-    opts = {
-        "quiet": True,
-        "noplaylist": True,
-        "skip_download": True,
-        "format": "bv*[height<=720][ext=mp4]/bv*[height<=720]/b[height<=720]/b",
-    }
-    _apply_proxy(opts)
+    opts = ytdlp_options(format="bv*[height<=720][ext=mp4]/bv*[height<=720]/b[height<=720]/b")
     with yt_dlp.YoutubeDL(opts) as ydl:
         info = ydl.extract_info(video_url, download=False)
     url = info.get("url")
@@ -85,7 +80,7 @@ def sharpness(path: Path) -> float:
 def dhash(path: Path) -> int:
     with Image.open(path) as im:
         g = im.convert("L").resize((9, 8))
-        px = list(g.getdata())
+        px = list(g.get_flattened_data() if hasattr(g, "get_flattened_data") else g.getdata())
     bits = 0
     for row in range(8):
         for col in range(8):

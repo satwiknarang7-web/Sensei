@@ -7,14 +7,21 @@ export interface SenseiUser {
   is_admin: boolean
   has_gemini_key: boolean
   can_generate: boolean
-  video_seconds_used_today: number
-  daily_video_limit_seconds: number
+  uses_shared_key: boolean
+  usage: {
+    generations_today: number
+    generations_limit: number
+    chat_today: number
+    chat_limit: number
+    storage_bytes: number
+    storage_limit_bytes: number
+    unlimited: boolean
+  }
 }
 
 export interface SenseiStatus {
-  accounts: boolean
+  signup_mode: 'open' | 'invite' | 'closed'
   signup_needs_invite: boolean
-  shared_key: boolean
   password_reset_email?: boolean
 }
 
@@ -48,7 +55,6 @@ export const removeGeminiKey = (): Promise<void> => request.delete('/account/gem
 export const changePassword = (current_password: string, new_password: string): Promise<void> =>
   request.post('/auth/password', { current_password, new_password }, quiet)
 
-export const getMyTasks = (): Promise<string[]> => request.get('/my_tasks', quiet)
 
 export const forgotPassword = (email: string): Promise<void> =>
   request.post('/auth/forgot_password', { email }, { ...quiet, timeout: 30000 })
@@ -57,4 +63,4 @@ export const resetPassword = (token: string, password: string): Promise<AuthResu
   request.post('/auth/reset_password', { token, password }, quiet)
 
 export const makeResetLink = (email: string): Promise<{ link: string; expires_in_hours: number }> =>
-  request.post('/sensei/admin/reset_link', { email }, quiet)
+  request.post('/owner/reset_link', { email }, quiet)

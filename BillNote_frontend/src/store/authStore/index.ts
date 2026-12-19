@@ -2,9 +2,6 @@ import { create } from 'zustand'
 import * as api from '@/services/auth'
 import type { SenseiUser } from '@/services/auth'
 import { clearSession, getSession, setSession, SIGNED_OUT_EVENT } from '@/utils/request'
-import { useTaskStore } from '@/store/taskStore'
-import { get_task_status } from '@/services/note'
-
 type AuthStatus = 'checking' | 'signed_out' | 'signed_in'
 
 interface AuthState {
@@ -20,53 +17,9 @@ interface AuthState {
   resetPassword: (token: string, password: string) => Promise<void>
 }
 
-const LAST_USER_KEY = 'sensei-last-user'
-
-// Notes saved in this browser belong to whoever was signed in. When someone else
-// signs in, start them with a clean history, then pull their own notes from the server.
-function switchUser(user: SenseiUser) {
-  const last = localStorage.getItem(LAST_USER_KEY)
-  if (last && last !== user.id) useTaskStore.getState().clearTasks()
-  localStorage.setItem(LAST_USER_KEY, user.id)
-  void restoreHistory()
-}
-
-async function restoreHistory() {
-  try {
-    const ids = (await api.getMyTasks()).slice(0, 30)
-    const store = useTaskStore.getState()
-    const known = new Set(store.tasks.map(t => t.id))
-    const current = store.currentTaskId
-    let added = false
-    // Oldest first, because each new entry goes to the top of the list.
-    for (const id of [...ids].reverse()) {
-      if (known.has(id)) continue
-      const res: any = await get_task_status(id).catch(() => null)
-      if (!res || res.status === 'FAILED') continue
-      const meta = res.result?.audio_meta
-      const formData = {
-        video_url: meta?.raw_info?.webpage_url || meta?.raw_info?.original_url || '',
-        platform: meta?.platform || 'youtube',
-        style: 'sensei',
-        model_name: 'auto',
-        provider_id: 'sensei-gemini',
-      }
-      ;(useTaskStore.getState().addPendingTask as any)(id, formData.platform, formData)
-      if (res.status === 'SUCCESS') {
-        useTaskStore.getState().updateTaskContent(id, {
-          status: 'SUCCESS',
-          markdown: res.result.markdown,
-          transcript: res.result.transcript,
-          audioMeta: meta,
-        } as any)
-      }
-      added = true
-    }
-    if (added) useTaskStore.getState().setCurrentTask(current)
-  } catch {
-    // History is a convenience; the workspace works without it.
-  }
-}
+// v1 kept a copy of notes in this browser; drop it (notes now live in notebooks on the server).
+for (const key of ['sensei-last-user', 'task-storage', 'bilinote-onboarded']) localStorage.removeItem(key)
+indexedDB?.deleteDatabase?.('keyval-store') // where v1 saved notes (idb-keyval's default store)
 
 export const useAuthStore = create<AuthState>()((set, get) => ({
   status: getSession() ? 'checking' : 'signed_out',
@@ -83,7 +36,6 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       try {
         const user = await api.getMe()
         set({ status: 'signed_in', user })
-        switchUser(user)
         return
       } catch (err: any) {
         if (err?.code === 401 || !getSession()) {
@@ -101,21 +53,17 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     const { user } = await api.logIn({ email, password })
     setSession()
     set({ status: 'signed_in', user })
-    switchUser(user)
   },
 
   signUp: async (email, password, name, inviteCode) => {
     const { user } = await api.signUp({ email, password, name, invite_code: inviteCode })
     setSession()
     set({ status: 'signed_in', user })
-    switchUser(user)
   },
 
   logOut: async () => {
     await api.logOut().catch(() => undefined)
     clearSession()
-    useTaskStore.getState().clearTasks()
-    localStorage.removeItem(LAST_USER_KEY)
     set({ status: 'signed_out', user: null })
   },
 
@@ -134,7 +82,6 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     const { user } = await api.resetPassword(token, password)
     setSession()
     set({ status: 'signed_in', user })
-    switchUser(user)
   },
 }))
 

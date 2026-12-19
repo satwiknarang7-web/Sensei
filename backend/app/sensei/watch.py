@@ -9,7 +9,7 @@ from typing import List, Optional
 
 from pydantic import BaseModel, Field
 
-from app.sensei import gemini, settings, usage
+from app.sensei import gemini, settings
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -103,8 +103,6 @@ def watch_youtube(video_url: str, duration: Optional[float], need_narration: boo
 
     merged = WatchResult(sections=[], visual_moments=[], narration=[])
     for rng in _parts(duration):
-        seconds = (rng[1] - rng[0]) if rng else int(duration or 0)
-        usage.check_and_add(seconds)
         if rng:
             video_part = types.Part(
                 file_data=types.FileData(file_uri=video_url),
