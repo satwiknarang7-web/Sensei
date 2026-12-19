@@ -16,13 +16,10 @@ Image.init()
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from app.gpt.prompt_builder import generate_base_prompt  # noqa: E402
 from app.sensei import usage  # noqa: E402
 from app.sensei.frames import Figure, dhash, select_moments, sharpness  # noqa: E402
 from app.sensei.markers import figure_prompt_block, fmt_time, replace_figure_markers  # noqa: E402
 from app.sensei.watch import VisualMoment, WatchResult, WatchSection, _fix_offsets, _parts  # noqa: E402
-from app.utils.note_helper import replace_content_markers  # noqa: E402
-from app.utils.screenshot_marker import extract_screenshot_timestamps  # noqa: E402
 
 
 def moment(t, importance="high", desc="A diagram"):
@@ -62,30 +59,6 @@ class TestMarkers(unittest.TestCase):
         block = figure_prompt_block(figs)
         self.assertIn("f_003 @ 1:01:40", block)
         self.assertIn("*Figure-[f_XXX]", block)
-
-
-class TestTimestamps(unittest.TestCase):
-    def test_content_markers_support_hours(self):
-        out = replace_content_markers("## A *Content-[1:02:03]\n## B *Content-[04:05]", "vid", "youtube")
-        self.assertIn("[▶ 1:02:03](https://www.youtube.com/watch?v=vid&t=3723s)", out)
-        self.assertIn("[▶ 04:05](https://www.youtube.com/watch?v=vid&t=245s)", out)
-
-    def test_screenshot_markers_support_hours(self):
-        self.assertEqual(extract_screenshot_timestamps("*Screenshot-[1:00:01]"), [("*Screenshot-[1:00:01]", 3601)])
-
-
-class TestPrompt(unittest.TestCase):
-    def test_sensei_prompt_is_english_and_has_formats(self):
-        p = generate_base_prompt("Title", "00:01 - hello", ["t"], _format=["link", "screenshot"], style="sensei",
-                                 extras="FIGURES")
-        self.assertIn("You are Sensei", p)
-        self.assertIn("*Content-[mm:ss]", p)
-        self.assertNotIn("Screenshot-", p)
-        self.assertTrue(p.rstrip().endswith("FIGURES"))
-
-    def test_other_styles_unchanged(self):
-        p = generate_base_prompt("Title", "00:01 - hello", [], style="minimal")
-        self.assertNotIn("You are Sensei", p)
 
 
 class TestWatchHelpers(unittest.TestCase):

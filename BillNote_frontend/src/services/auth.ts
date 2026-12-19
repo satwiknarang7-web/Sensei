@@ -19,7 +19,6 @@ export interface SenseiStatus {
 }
 
 interface AuthResult {
-  token: string
   user: SenseiUser
 }
 

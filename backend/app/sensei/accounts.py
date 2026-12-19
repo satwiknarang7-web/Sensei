@@ -205,13 +205,23 @@ def sign_up(email: str, password: str, name: str = "", invite_code: str = "") ->
         raise AccountError("Please enter a valid email address.")
     if len(password or "") < 8:
         raise AccountError("Use a password with at least 8 characters.")
-    code = settings.signup_code()
-    if code and not hmac.compare_digest((invite_code or "").strip().encode(), code.encode()):
-        raise AccountError("That invite code isn't right. Ask the owner of this Sensei for one.")
+    from app.sensei import limits
+
+    is_owner = email in settings.admin_emails()  # the owner can always sign up
+    mode = limits.signup_mode()
+    if not is_owner:
+        if mode == "closed":
+            raise AccountError("Sign-up is closed on this Sensei right now.")
+        code = settings.signup_code()
+        if (mode == "invite" or code) and not (
+                code and hmac.compare_digest((invite_code or "").strip().encode(), code.encode())):
+            raise AccountError("That invite code isn't right. Ask the owner of this Sensei for one.")
     db = SessionLocal()
     try:
         if db.query(SenseiUser).filter_by(email=email).first():
             raise AccountError("An account with this email already exists. Try logging in.")
+        if not is_owner and db.query(SenseiUser).count() >= limits.get("max_accounts"):
+            raise AccountError("Sensei is full right now. Please try again later.")
         row = SenseiUser(id=str(uuid.uuid4()), email=email, name=(name or "").strip()[:120] or None,
                          password_hash=hash_password(password), created_at=_now())
         db.add(row)
@@ -282,9 +292,34 @@ def gemini_key_for(user: User) -> Optional[str]:
         db.close()
     if own:
         return own
-    if user.is_admin or settings.shared_key_enabled():
+    if user.is_admin:
+        return settings.server_gemini_key() or None
+    if shared_key_available():
         return settings.server_gemini_key() or None
     return None
+
+
+def shared_key_available() -> bool:
+    """The owner allows students without a key to use the server key, and today's shared allowance
+    isn't used up."""
+    from app.sensei import limits
+
+    cap = limits.get("shared_key_daily_generations")
+    if cap <= 0 or not settings.server_gemini_key():
+        return False
+    return limits.used_today("*shared*", "generation") < cap
+
+
+def uses_shared_key(user: User) -> bool:
+    """True when this user's work would run on the owner's key because they have none of their own."""
+    if user.is_admin:
+        return False
+    db = SessionLocal()
+    try:
+        row = db.get(SenseiUser, user.id)
+        return not (row and row.gemini_key_enc)
+    finally:
+        db.close()
 
 
 def change_password(user_id: str, current: str, new: str) -> None:

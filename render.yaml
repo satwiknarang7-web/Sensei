@@ -9,7 +9,7 @@ services:
     branch: main
     dockerfilePath: ./deploy/huggingface/Dockerfile
     dockerContext: .
-    healthCheckPath: /api/sys_check
+    healthCheckPath: /api/sys_health
     autoDeploy: true
     buildFilter:
       paths:
@@ -29,6 +29,10 @@ services:
         sync: false
       - key: SENSEI_SECRET_KEY
         generateValue: true
+      # The same random value goes in Vercel's SENSEI_PROXY_SECRET. With it set, the backend
+      # only answers requests that came through the Vercel site.
+      - key: SENSEI_PROXY_SECRET
+        sync: false
       - key: SENSEI_APP_URL
         sync: false
       - key: SENSEI_BREVO_API_KEY

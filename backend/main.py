@@ -1,9 +1,10 @@
+"""Sensei API server."""
+
 import os
 import sys
 from contextlib import asynccontextmanager
 
-# SENSEI: log lines may contain non-ASCII text; a Windows console (cp1252) would
-# otherwise raise UnicodeEncodeError inside request handlers.
+# Log lines may contain non-ASCII text; a Windows console (cp1252) would otherwise fail on them.
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -11,132 +12,84 @@ for _stream in (sys.stdout, sys.stderr):
         pass
 
 import uvicorn
-from fastapi import FastAPI
+from dotenv import load_dotenv
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.staticfiles import StaticFiles
-from dotenv import load_dotenv
 
-from app.db.init_db import init_db
-from app.db.provider_dao import seed_default_providers
-from app.exceptions.exception_handlers import register_exception_handlers
-# from app.db.model_dao import init_model_table
-# from app.db.provider_dao import init_provider_table
-from app.utils.logger import get_logger
-from app import create_app
-from app.services.transcriber_config_manager import TranscriberConfigManager
-from events import register_handler
-from ffmpeg_helper import ensure_ffmpeg_or_raise
-from app.sensei import accounts, file_sync  # SENSEI
-from app.sensei.bootstrap import access_guard, configure_gemini_provider, cors_origins  # SENSEI
-
-logger = get_logger(__name__)
 load_dotenv()
 
-# 读取 .env 中的路径
-static_path = os.getenv('STATIC', '/static')
-out_dir = os.getenv('OUT_DIR', './static/screenshots')
+from app.sensei import accounts, file_sync, jobs, migrate, models, security  # noqa: E402
+from app.sensei import router as sensei_router  # noqa: E402
+from app.sensei.http import fail  # noqa: E402
+from app.utils.logger import get_logger  # noqa: E402
+from ffmpeg_helper import check_ffmpeg  # noqa: E402
 
-# 自动创建本地目录（static 和 static/screenshots）
-static_dir = "static"
-uploads_dir = "uploads"
-if not os.path.exists(static_dir):
-    os.makedirs(static_dir)
-if not os.path.exists(uploads_dir):
-    os.makedirs(uploads_dir)
+logger = get_logger(__name__)
 
-if not os.path.exists(out_dir):
-    os.makedirs(out_dir)
+STATIC_DIR = "static"  # v1 diagram images, restored from Neon
+os.makedirs(STATIC_DIR, exist_ok=True)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # 启动序列拆成 5 步、每步独立日志 + 异常时打明确的 [startup N/5 FAILED] 标记。
-    # 目的：用户 docker logs 一眼能看出后端死在哪一步，避免「容器一直重启但看不出原因」。
     try:
-        logger.info("[startup 1/5] register_handler() — 注册事件处理器")
-        register_handler()
-
-        logger.info("[startup 2/5] init_db() — 初始化 SQLite 数据库")
-        init_db()
-        # SENSEI: bring back notes/settings/screenshots saved in Postgres (Neon),
-        # since hosts like Hugging Face Spaces start with an empty disk.
-        file_sync.restore()
-        accounts.init()  # SENSEI: user accounts, sessions, task owners
-
-        logger.info("[startup 3/5] TranscriberConfigManager — 读取转写器配置")
-        # 转写器不再在启动时强制初始化，而是在首次生成笔记时按需创建。
-        # 如果配置了不可用的类型（如 mlx-whisper 未安装），会在使用时报错而非静默回退。
-        _cfg = TranscriberConfigManager().get_config()
-        logger.info(
-            f"           当前转写器: type={_cfg['transcriber_type']}, "
-            f"model_size={_cfg['whisper_model_size']}"
-        )
-
-        logger.info("[startup 4/5] seed_default_providers() — 初始化默认 LLM 供应商")
-        seed_default_providers()
-        configure_gemini_provider()  # SENSEI: GEMINI_API_KEY env -> Gemini provider + model
-        file_sync.start()  # SENSEI
-
-        # 把已配置的代理 export 到环境变量，让 huggingface_hub（whisper 模型下载）
-        # 也能走代理——含转写时的按需下载（issue #417）。
-        from app.services.proxy_config_manager import ProxyConfigManager
-        _proxy = ProxyConfigManager().apply_to_env()
-        if _proxy:
-            logger.info(f"           已应用全局代理到环境变量: {_proxy}")
-
-        logger.info("[startup 5/5] 启动完成，等待请求")
+        check_ffmpeg()
+        file_sync.restore()  # v1 notes and images saved in Neon (the free host starts with an empty disk)
+        accounts.init()
+        models.init()
+        migrate.run_once()
+        jobs.start()
+        logger.info("[startup] Sensei is ready")
     except Exception:
-        logger.exception("[startup FAILED] 后端启动期异常，详见堆栈；容器会退出并由 restart 策略决定是否重试")
+        logger.exception("[startup FAILED]")
         raise
-
     yield
-    file_sync.stop()  # SENSEI: save last changes before shutdown
+    jobs.stop()
 
-app = create_app(lifespan=lifespan)
 
-# 允许的源：本地 web 端 + Tauri 桌面端 + 浏览器扩展（chrome/edge/firefox）
-# 用 regex 是因为 chrome-extension://<id> 的 id 在每次开发版加载时不固定
-# Tauri 2 不同平台 webview origin 不一样，必须全列：
-#   - macOS:   tauri://localhost  （自定义协议）
-#   - Windows: https://tauri.localhost  （Edge WebView2）
-#   - Linux:   http://tauri.localhost   （WebKitGTK）
-# 漏掉哪个都会导致桌面端 fetch 返回 200 但 browser 因为 CORS 拒绝读响应，
-# 表现为前端「连不上后端」但后端日志一片 200 OK。
-CORS_ORIGIN_REGEX = (
-    r"^chrome-extension://[a-z]+$"
-    r"|^moz-extension://.+$"
-    r"|^http://(localhost|127\.0\.0\.1)(:\d+)?$"
-    r"|^tauri://localhost$"
-    r"|^https?://tauri\.localhost$"
-)
+app = FastAPI(title="Sensei", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app.include_router(sensei_router.router, prefix="/api")
 
-# SENSEI: sign-in check for /api, admin check for server settings.
-# Registered before CORS so CORS stays the outer layer and 401s carry CORS headers.
-app.middleware("http")(access_guard)
 
+@app.exception_handler(StarletteHTTPException)
+async def http_error(request: Request, exc: StarletteHTTPException):
+    return fail("Not found" if exc.status_code == 404 else str(exc.detail), exc.status_code)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError):
+    first = exc.errors()[0] if exc.errors() else {}
+    field = ".".join(str(p) for p in first.get("loc", [])[1:]) or "request"
+    return fail(f"Please check {field}: {first.get('msg', 'invalid value')}", 422)
+
+
+@app.exception_handler(Exception)
+async def unexpected_error(request: Request, exc: Exception):
+    logger.exception(f"Unhandled error on {request.method} {request.url.path}")
+    return fail("Something went wrong on our side. Please try again.", 500)
+
+
+# Order matters: CORS is added last so it wraps everything (errors carry CORS headers).
+app.middleware("http")(security.guard)
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+_origins = [o.strip().rstrip("/") for o in os.getenv("CORS_ALLOW_ORIGINS", "").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=cors_origins(),  # SENSEI: extra origins from CORS_ALLOW_ORIGINS
-    allow_origin_regex=CORS_ORIGIN_REGEX,
+    allow_origins=_origins,
+    allow_origin_regex=r"^http://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_headers=["Content-Type", security.CSRF_HEADER],
 )
-app.add_middleware(GZipMiddleware, minimum_size=1000)
-register_exception_handlers(app)
-app.mount(static_path, StaticFiles(directory=static_dir), name="static")
-app.mount("/uploads", StaticFiles(directory=uploads_dir), name="uploads")
-
-
-
-
-
-
-
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 if __name__ == "__main__":
     port = int(os.getenv("BACKEND_PORT", 8483))
     host = os.getenv("BACKEND_HOST", "0.0.0.0")
     logger.info(f"Starting server on {host}:{port}")
-    uvicorn.run(app, host=host, port=port, reload=False)
+    uvicorn.run(app, host=host, port=port, reload=False, proxy_headers=True)

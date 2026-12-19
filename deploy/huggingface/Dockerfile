@@ -1,5 +1,4 @@
-# Sensei backend image for a Hugging Face Docker Space (free CPU tier).
-# The GitHub workflow copies this file to the Space root next to ./backend.
+# Sensei backend image (used by Render's free tier, and by a Hugging Face Docker Space).
 FROM python:3.11-slim
 
 RUN apt-get update \
@@ -14,9 +13,7 @@ ENV HOME=/home/user \
     PYTHONUNBUFFERED=1 \
     BACKEND_HOST=0.0.0.0 \
     BACKEND_PORT=7860 \
-    HF_ENDPOINT=https://huggingface.co \
-    TRANSCRIBER_TYPE=fast-whisper \
-    WHISPER_MODEL_SIZE=tiny
+    PYTHONDONTWRITEBYTECODE=1
 
 WORKDIR /home/user/app
 
@@ -27,5 +24,5 @@ RUN pip install --no-cache-dir --upgrade pip \
 COPY --chown=user backend/ .
 
 EXPOSE 7860
-HEALTHCHECK --interval=60s --timeout=10s --start-period=120s CMD curl -fs http://127.0.0.1:7860/api/sys_check || exit 1
+HEALTHCHECK --interval=60s --timeout=10s --start-period=120s CMD curl -fs http://127.0.0.1:7860/api/sys_health || exit 1
 CMD ["python", "main.py"]

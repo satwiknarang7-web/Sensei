@@ -1,8 +1,18 @@
-// SENSEI: Vercel serverless function that forwards /api/* and /static/* to the
-// backend on Hugging Face Spaces, so the browser only ever talks to Vercel
-// (no CORS setup, and the backend URL lives in one env var).
+// Sensei: Vercel serverless function that forwards /api/* and /static/* to the backend
+// (Render), so the browser only talks to this site: session cookies stay first-party and
+// HttpOnly, and there is no CORS to open up.
 //
-// Vercel env var: SENSEI_BACKEND_URL = https://<hf-user>-<space-name>.hf.space
+// Vercel env vars:
+//   SENSEI_BACKEND_URL   = https://<service>.onrender.com
+//   SENSEI_PROXY_SECRET  = the same random value as on the backend. The backend then refuses
+//                          requests that skip this proxy, and trusts the visitor IP it sends.
+
+// Only these request headers go to the backend; anything else (including a forged
+// x-sensei-proxy or x-sensei-client-ip) is dropped.
+const FORWARD = new Set([
+  'accept', 'accept-language', 'content-type', 'cookie', 'origin', 'referer', 'user-agent',
+  'x-sensei', 'range', 'if-none-match', 'if-modified-since',
+])
 
 const HOP_BY_HOP = new Set([
   'connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization', 'te',
@@ -40,9 +50,18 @@ export default async function handler(req, res) {
 
   const headers = {}
   for (const [k, v] of Object.entries(req.headers)) {
-    if (!HOP_BY_HOP.has(k.toLowerCase()) && v !== undefined) headers[k] = Array.isArray(v) ? v.join(', ') : v
+    const key = k.toLowerCase()
+    if (FORWARD.has(key) && v !== undefined) headers[key] = Array.isArray(v) ? v.join(key === 'cookie' ? '; ' : ', ') : v
   }
   headers['accept-encoding'] = 'identity'
+  headers['x-forwarded-proto'] = 'https'
+  const secret = (process.env.SENSEI_PROXY_SECRET || '').trim()
+  if (secret) {
+    headers['x-sensei-proxy'] = secret
+    // Vercel sets x-real-ip to the visitor's address; clients can't override it.
+    const ip = String(req.headers['x-real-ip'] || req.socket?.remoteAddress || '').trim()
+    if (ip) headers['x-sensei-client-ip'] = ip
+  }
 
   const method = (req.method || 'GET').toUpperCase()
   let body
@@ -58,15 +77,18 @@ export default async function handler(req, res) {
   } catch (err) {
     res.statusCode = 502
     res.setHeader('content-type', 'application/json')
-    res.end(JSON.stringify({ code: 502, msg: `Backend unreachable (it may be waking up): ${err?.message || err}`, data: null }))
+    res.end(JSON.stringify({ code: 502, msg: 'Sensei is waking up. Please try again in a minute.', data: null }))
     return
   }
 
   res.statusCode = upstream.status
   upstream.headers.forEach((value, key) => {
     const k = key.toLowerCase()
-    if (!HOP_BY_HOP.has(k) && k !== 'content-encoding') res.setHeader(key, value)
+    if (!HOP_BY_HOP.has(k) && k !== 'content-encoding' && k !== 'set-cookie') res.setHeader(key, value)
   })
+  // Several cookies can't be joined into one header, so pass each one on.
+  const cookies = typeof upstream.headers.getSetCookie === 'function' ? upstream.headers.getSetCookie() : []
+  if (cookies.length) res.setHeader('set-cookie', cookies)
   const buf = Buffer.from(await upstream.arrayBuffer())
   res.setHeader('content-length', String(buf.length))
   res.end(method === 'HEAD' ? undefined : buf)

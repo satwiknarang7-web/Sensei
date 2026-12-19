@@ -6,54 +6,53 @@ import html
 import re
 
 from fastapi import APIRouter, BackgroundTasks, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from app.sensei import accounts, mailer, settings, usage
+from app.sensei import accounts, limits, mailer, security, settings
+from app.sensei.http import fail, ok
 from app.utils.logger import get_logger
-from app.utils.response import ResponseWrapper as R
 
 router = APIRouter()
 logger = get_logger(__name__)
 
 
 class SignUpBody(BaseModel):
-    email: str
-    password: str
-    name: Optional[str] = ""
-    invite_code: Optional[str] = ""
+    email: str = Field(..., max_length=320)
+    password: str = Field(..., max_length=256)
+    name: Optional[str] = Field("", max_length=120)
+    invite_code: Optional[str] = Field("", max_length=100)
 
 
 class LoginBody(BaseModel):
-    email: str
-    password: str
+    email: str = Field(..., max_length=320)
+    password: str = Field(..., max_length=256)
 
 
 class KeyBody(BaseModel):
-    api_key: str
+    api_key: str = Field(..., max_length=300)
 
 
 class PasswordBody(BaseModel):
-    current_password: str
-    new_password: str
+    current_password: str = Field(..., max_length=256)
+    new_password: str = Field(..., max_length=256)
 
 
 class ForgotBody(BaseModel):
-    email: str
+    email: str = Field(..., max_length=320)
 
 
 class ResetBody(BaseModel):
-    token: str
-    password: str
+    token: str = Field(..., max_length=200)
+    password: str = Field(..., max_length=256)
 
 
 class ResetLinkBody(BaseModel):
-    email: str
+    email: str = Field(..., max_length=320)
 
 
 def _client(request: Request) -> str:
-    client = request.headers.get("x-forwarded-for", "") or (request.client.host if request.client else "")
-    return client.split(",")[0].strip()
+    return security.client_ip(request)
 
 
 def _site_url(request: Request) -> str:
@@ -75,39 +74,49 @@ def _user(request: Request) -> accounts.User:
 def _me(user: accounts.User) -> dict:
     data = user.public()
     data["can_generate"] = bool(accounts.gemini_key_for(user))
-    data["video_seconds_used_today"] = usage.used_today(user.id)
-    data["daily_video_limit_seconds"] = settings.daily_video_limit_seconds()
+    data["uses_shared_key"] = accounts.uses_shared_key(user) and data["can_generate"]
+    data["usage"] = limits.usage_summary(user)
     return data
+
+
+def _signed_in(request: Request, user: accounts.User, token: str, msg: str = "ok"):
+    response = ok({"user": _me(user)}, msg)
+    security.set_session_cookie(response, request, token, accounts.SESSION_DAYS)
+    return response
+
+
+@router.get("/sys_health")
+def health():
+    return ok({"status": "ok"})
 
 
 @router.get("/sensei/status")
 def sensei_status():
-    return R.success({
-        "accounts": True,
-        "signup_needs_invite": bool(settings.signup_code()),
-        "shared_key": settings.shared_key_enabled() and bool(settings.server_gemini_key()),
+    mode = limits.signup_mode()
+    return ok({
+        "signup_mode": mode,
+        "signup_needs_invite": mode == "invite" or bool(settings.signup_code()),
         "password_reset_email": mailer.configured() and bool(settings.app_url()),
     })
 
 
 @router.post("/auth/signup")
-async def sign_up(body: SignUpBody):
+async def sign_up(body: SignUpBody, request: Request):
     try:
         user, token = await run_in_threadpool(accounts.sign_up, body.email, body.password, body.name or "",
                                               body.invite_code or "")
     except accounts.AccountError as exc:
-        return R.error(msg=str(exc), code=400)
-    return R.success({"token": token, "user": await run_in_threadpool(_me, user)})
+        return fail(str(exc), 400)
+    return await run_in_threadpool(_signed_in, request, user, token)
 
 
 @router.post("/auth/login")
 async def log_in(body: LoginBody, request: Request):
-    client = request.headers.get("x-forwarded-for", "") or (request.client.host if request.client else "")
     try:
-        user, token = await run_in_threadpool(accounts.log_in, body.email, body.password, client.split(",")[0])
+        user, token = await run_in_threadpool(accounts.log_in, body.email, body.password, _client(request))
     except accounts.AccountError as exc:
-        return R.error(msg=str(exc), code=400)
-    return R.success({"token": token, "user": await run_in_threadpool(_me, user)})
+        return fail(str(exc), 400)
+    return await run_in_threadpool(_signed_in, request, user, token)
 
 
 def _send_reset_email(user: accounts.User, link: str) -> None:
@@ -134,54 +143,41 @@ Someone (hopefully you) asked to reset your Sensei password. This link works for
 async def forgot_password(body: ForgotBody, request: Request, background: BackgroundTasks):
     site = _site_url(request)
     if not mailer.configured() or not site:
-        return R.error(msg="Password reset by email isn't set up on this Sensei yet. "
-                           "Ask the site owner to send you a reset link.", code=400)
+        return fail("Password reset by email isn't set up on this Sensei yet. "
+                    "Ask the site owner to send you a reset link.", 400)
     try:
         found = await run_in_threadpool(accounts.create_reset_token, body.email, _client(request))
     except accounts.AccountError as exc:
-        return R.error(msg=str(exc), code=429)
+        return fail(str(exc), 429)
     if found:
         user, token = found
         background.add_task(_send_reset_email, user, f"{site}/reset-password?token={token}")
     # Same answer either way, so this can't be used to find out who has an account.
-    return R.success(msg="If an account uses that email, a reset link is on its way.")
+    return ok(msg="If an account uses that email, a reset link is on its way.")
 
 
 @router.post("/auth/reset_password")
-async def reset_password(body: ResetBody):
+async def reset_password(body: ResetBody, request: Request):
     try:
         user, token = await run_in_threadpool(accounts.reset_password, body.token, body.password)
     except accounts.AccountError as exc:
-        return R.error(msg=str(exc), code=400)
-    return R.success({"token": token, "user": await run_in_threadpool(_me, user)})
-
-
-@router.post("/sensei/admin/reset_link")
-async def admin_reset_link(body: ResetLinkBody, request: Request):
-    """Owners can make a reset link for someone who is locked out (useful without email set up)."""
-    if not _user(request).is_admin:
-        return R.error(msg="Only the owner can do this", code=403)
-    site = _site_url(request) or (request.headers.get("origin") or "").rstrip("/")
-    try:
-        found = await run_in_threadpool(accounts.create_reset_token, body.email, _client(request), 24 * 60)
-    except accounts.AccountError as exc:
-        return R.error(msg=str(exc), code=429)
-    if not found:
-        return R.error(msg="No account uses that email.", code=404)
-    return R.success({"link": f"{site}/reset-password?token={found[1]}", "expires_in_hours": 24})
+        return fail(str(exc), 400)
+    return await run_in_threadpool(_signed_in, request, user, token, "Password changed")
 
 
 @router.post("/auth/logout")
 async def log_out(request: Request):
-    auth = request.headers.get("authorization") or ""
-    if auth.lower().startswith("bearer "):
-        await run_in_threadpool(accounts.log_out, auth[7:].strip())
-    return R.success()
+    token = security.session_token(request)
+    if token:
+        await run_in_threadpool(accounts.log_out, token)
+    response = ok()
+    security.clear_session_cookie(response, request)
+    return response
 
 
 @router.get("/auth/me")
 async def me(request: Request):
-    return R.success(await run_in_threadpool(_me, _user(request)))
+    return ok(await run_in_threadpool(_me, _user(request)))
 
 
 @router.post("/auth/password")
@@ -189,8 +185,8 @@ async def change_password(body: PasswordBody, request: Request):
     try:
         await run_in_threadpool(accounts.change_password, _user(request).id, body.current_password, body.new_password)
     except accounts.AccountError as exc:
-        return R.error(msg=str(exc), code=400)
-    return R.success(msg="Password changed")
+        return fail(str(exc), 400)
+    return ok(msg="Password changed")
 
 
 @router.put("/account/gemini_key")
@@ -199,21 +195,55 @@ async def set_gemini_key(body: KeyBody, request: Request):
 
     key = (body.api_key or "").strip()
     if not key:
-        return R.error(msg="Paste your Gemini API key.", code=400)
+        return fail("Paste your Gemini API key.", 400)
+    if len(key) > 200:
+        return fail("That doesn't look like a Gemini API key.", 400)
     problem = await run_in_threadpool(validate_key, key)
     if problem:
-        return R.error(msg=problem, code=400)
-    await run_in_threadpool(accounts.set_gemini_key, _user(request).id, key)
-    user = await run_in_threadpool(accounts.user_for_token, (request.headers.get("authorization") or "")[7:].strip())
-    return R.success(await run_in_threadpool(_me, user or _user(request)), msg="Gemini key saved")
+        return fail(problem, 400)
+    user = _user(request)
+    await run_in_threadpool(accounts.set_gemini_key, user.id, key)
+    user.has_gemini_key = True
+    return ok(await run_in_threadpool(_me, user), msg="Gemini key saved")
 
 
 @router.delete("/account/gemini_key")
 async def delete_gemini_key(request: Request):
-    await run_in_threadpool(accounts.set_gemini_key, _user(request).id, None)
-    return R.success(msg="Gemini key removed")
+    user = _user(request)
+    await run_in_threadpool(accounts.set_gemini_key, user.id, None)
+    user.has_gemini_key = False
+    return ok(await run_in_threadpool(_me, user), msg="Gemini key removed")
 
 
-@router.get("/my_tasks")
-async def my_tasks(request: Request):
-    return R.success(await run_in_threadpool(accounts.tasks_of, _user(request).id))
+# ---------- owner ----------
+
+class LimitsBody(BaseModel):
+    values: dict = Field(..., max_length=50)
+
+
+@router.get("/owner/limits")
+async def owner_limits():
+    return ok({"limits": await run_in_threadpool(limits.all_limits), "signup_mode": limits.signup_mode()})
+
+
+@router.put("/owner/limits")
+async def owner_save_limits(body: LimitsBody):
+    try:
+        await run_in_threadpool(limits.save, body.values)
+    except ValueError as exc:
+        return fail(str(exc), 400)
+    return ok({"limits": await run_in_threadpool(limits.all_limits), "signup_mode": limits.signup_mode()},
+              msg="Limits saved")
+
+
+@router.post("/owner/reset_link")
+async def owner_reset_link(body: ResetLinkBody, request: Request):
+    """A reset link for a student who is locked out (useful without email set up)."""
+    site = _site_url(request) or (request.headers.get("origin") or "").rstrip("/")
+    try:
+        found = await run_in_threadpool(accounts.create_reset_token, body.email, _client(request), 24 * 60)
+    except accounts.AccountError as exc:
+        return fail(str(exc), 429)
+    if not found:
+        return fail("No account uses that email.", 404)
+    return ok({"link": f"{site}/reset-password?token={found[1]}", "expires_in_hours": 24})

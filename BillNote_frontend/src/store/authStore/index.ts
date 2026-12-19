@@ -98,15 +98,15 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   },
 
   logIn: async (email, password) => {
-    const { token, user } = await api.logIn({ email, password })
-    setSession(token)
+    const { user } = await api.logIn({ email, password })
+    setSession()
     set({ status: 'signed_in', user })
     switchUser(user)
   },
 
   signUp: async (email, password, name, inviteCode) => {
-    const { token, user } = await api.signUp({ email, password, name, invite_code: inviteCode })
-    setSession(token)
+    const { user } = await api.signUp({ email, password, name, invite_code: inviteCode })
+    setSession()
     set({ status: 'signed_in', user })
     switchUser(user)
   },
@@ -131,8 +131,8 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   setUser: user => set({ user }),
 
   resetPassword: async (token, password) => {
-    const { token: session, user } = await api.resetPassword(token, password)
-    setSession(session)
+    const { user } = await api.resetPassword(token, password)
+    setSession()
     set({ status: 'signed_in', user })
     switchUser(user)
   },

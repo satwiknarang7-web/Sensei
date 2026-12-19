@@ -3,23 +3,8 @@
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
 
 from app.sensei import accounts
-
-
-@pytest.fixture()
-def db(monkeypatch):
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    tables = [m.__table__ for m in (accounts.SenseiUser, accounts.SenseiSession, accounts.SenseiPasswordReset,
-                                     accounts.SenseiTaskOwner, accounts.SenseiMeta)]
-    accounts.Base.metadata.create_all(bind=engine, tables=tables)
-    monkeypatch.setattr(accounts, "SessionLocal", sessionmaker(bind=engine, autoflush=False))
-    accounts._failures.clear()
-    yield
-    accounts._failures.clear()
 
 
 def test_reset_sets_new_password_and_signs_out_old_sessions(db):

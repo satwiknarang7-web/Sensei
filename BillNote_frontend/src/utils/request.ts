@@ -24,21 +24,25 @@ const baseURL = import.meta.env.VITE_API_BASE_URL;
 // 创建实例
  const request: AxiosInstance = axios.create({
   baseURL: baseURL || '/api',
-  timeout: 30000, // SENSEI: the free backend can be slow to wake up
+  timeout: 30000, // the free backend can be slow to wake up
+  withCredentials: true,
 });
 
-// SENSEI: accounts. The session token from /auth/login or /auth/signup is kept in
-// localStorage and sent as a Bearer token. A 401 means it expired or was revoked.
-const SESSION_KEY = 'sensei-session'
+// Sessions live in an HttpOnly cookie that page scripts can't read (so a script injected into
+// the page can't steal it). localStorage only keeps a "probably signed in" hint, so the app
+// knows whether to ask /auth/me on load. Every request carries X-Sensei: 1, which other
+// websites can't add, so they can't make changes on a student's behalf.
+const SIGNED_IN_HINT = 'sensei-signed-in'
+const OLD_TOKEN_KEY = 'sensei-session'
 export const SIGNED_OUT_EVENT = 'sensei:signed-out'
 export const NEED_KEY_EVENT = 'sensei:need-gemini-key'
-export const getSession = () => localStorage.getItem(SESSION_KEY) || ''
-export const setSession = (token: string) => localStorage.setItem(SESSION_KEY, token)
-export const clearSession = () => localStorage.removeItem(SESSION_KEY)
+localStorage.removeItem(OLD_TOKEN_KEY) // v1 kept the token itself here
+export const getSession = () => localStorage.getItem(SIGNED_IN_HINT) === '1'
+export const setSession = () => localStorage.setItem(SIGNED_IN_HINT, '1')
+export const clearSession = () => localStorage.removeItem(SIGNED_IN_HINT)
 
 request.interceptors.request.use(config => {
-  const token = getSession()
-  if (token) config.headers.set('Authorization', `Bearer ${token}`)
+  config.headers.set('X-Sensei', '1')
   return config
 })
 
