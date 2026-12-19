@@ -47,7 +47,6 @@ export default defineConfig(({ mode }) => {
         output: {
           manualChunks: {
             markdown: ['react-markdown', 'react-syntax-highlighter', 'remark-gfm', 'remark-math', 'rehype-katex'],
-            markmap: ['markmap-lib', 'markmap-view', 'markmap-toolbar', 'markmap-common'],
             vendor: ['react', 'react-dom', 'react-router-dom'],
           },
         },
@@ -56,7 +55,7 @@ export default defineConfig(({ mode }) => {
     server: {
       host: '0.0.0.0',
       port: port,
-      allowedHosts: true, // 允许任意域名访问
+      allowedHosts: true, // dev server: accept any host name
       proxy: {
         '/api': {
           target: apiBaseUrl,

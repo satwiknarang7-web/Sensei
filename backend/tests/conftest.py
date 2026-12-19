@@ -7,7 +7,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-MODULES_WITH_SESSIONS = ["accounts", "limits", "jobs", "migrate", "notebooks", "sources", "notes", "chat", "study"]
+MODULES_WITH_SESSIONS = ["accounts", "limits", "jobs", "migrate", "notebooks", "sources", "notes", "chat", "study", "privacy", "owner"]
 
 
 @pytest.fixture()
@@ -18,7 +18,7 @@ def db(monkeypatch):
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     tables = [m.__table__ for m in models.ALL_TABLES] + [
         m.__table__ for m in (accounts.SenseiUser, accounts.SenseiSession, accounts.SenseiPasswordReset,
-                              accounts.SenseiTaskOwner, accounts.SenseiMeta)]
+                              accounts.SenseiTaskOwner, accounts.SenseiMeta, accounts.SenseiUserStatus)]
     Base.metadata.create_all(bind=engine, tables=tables)
     factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
     for name in MODULES_WITH_SESSIONS:

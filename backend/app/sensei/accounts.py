@@ -60,6 +60,14 @@ class SenseiTaskOwner(Base):
     created_at = Column(DateTime(timezone=True), nullable=False)
 
 
+class SenseiUserStatus(Base):
+    """Owner-set pause, and when the student was last active (a separate table, so no column migration)."""
+    __tablename__ = "sensei_user_status"
+    user_id = Column(String(36), primary_key=True)
+    disabled_at = Column(DateTime(timezone=True), nullable=True)
+    last_seen_at = Column(DateTime(timezone=True), nullable=True)
+
+
 class SenseiMeta(Base):
     __tablename__ = "sensei_meta"
     key = Column(String(64), primary_key=True)
@@ -89,7 +97,8 @@ class AccountError(ValueError):
 
 
 def init() -> None:
-    tables = [m.__table__ for m in (SenseiUser, SenseiSession, SenseiPasswordReset, SenseiTaskOwner, SenseiMeta)]
+    tables = [m.__table__ for m in (SenseiUser, SenseiSession, SenseiPasswordReset, SenseiTaskOwner, SenseiMeta,
+                                    SenseiUserStatus)]
     Base.metadata.create_all(bind=get_engine(), tables=tables)
 
 
@@ -241,6 +250,10 @@ def log_in(email: str, password: str, client: str = "") -> tuple[User, str]:
         if not row or not verify_password(password or "", row.password_hash):
             _throttle_fail(throttle_key)
             raise AccountError("Wrong email or password.")
+        status = db.get(SenseiUserStatus, row.id)
+        if status and status.disabled_at:
+            raise AccountError("This account has been paused. Contact the owner of this Sensei.")
+        _mark_seen(db, row.id, status)
         return _to_user(row), _new_session(db, row.id)
     finally:
         db.close()
@@ -264,7 +277,50 @@ def user_for_token(token: str) -> Optional[User]:
         if not sess or _aware(sess.expires_at) < _now():
             return None
         row = db.get(SenseiUser, sess.user_id)
-        return _to_user(row) if row else None
+        if not row:
+            return None
+        status = db.get(SenseiUserStatus, row.id)
+        if status and status.disabled_at:
+            return None
+        _mark_seen(db, row.id, status)
+        return _to_user(row)
+    finally:
+        db.close()
+
+
+SEEN_EVERY = timedelta(minutes=10)
+
+
+def _mark_seen(db, user_id: str, status: Optional[SenseiUserStatus]) -> None:
+    """Remember when a student was last active (written at most every 10 minutes)."""
+    if status and status.last_seen_at and _now() - _aware(status.last_seen_at) < SEEN_EVERY:
+        return
+    if status is None:
+        status = SenseiUserStatus(user_id=user_id)
+        db.add(status)
+    status.last_seen_at = _now()
+    try:
+        db.commit()
+    except Exception:  # two requests at once may both try to add the row; either write is fine
+        db.rollback()
+
+
+def set_disabled(user_id: str, disabled: bool) -> bool:
+    """Pause or unpause an account. Pausing also signs it out everywhere."""
+    db = SessionLocal()
+    try:
+        row = db.get(SenseiUser, user_id)
+        if row is None:
+            return False
+        if disabled and row.email.lower() in settings.admin_emails():
+            raise AccountError("An owner account can't be paused.")
+        status = db.get(SenseiUserStatus, user_id) or SenseiUserStatus(user_id=user_id)
+        status.disabled_at = _now() if disabled else None
+        db.merge(status)
+        if disabled:
+            db.query(SenseiSession).filter_by(user_id=user_id).delete()
+        db.commit()
+        return True
     finally:
         db.close()
 

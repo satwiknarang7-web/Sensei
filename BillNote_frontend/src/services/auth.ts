@@ -64,3 +64,17 @@ export const resetPassword = (token: string, password: string): Promise<AuthResu
 
 export const makeResetLink = (email: string): Promise<{ link: string; expires_in_hours: number }> =>
   request.post('/owner/reset_link', { email }, quiet)
+
+/** Download everything Sensei keeps about me, as a JSON file (a plain link, so the browser saves it). */
+export function downloadMyData() {
+  const base = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
+  const a = document.createElement('a')
+  a.href = `${base}/account/export`
+  a.rel = 'noopener'
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+}
+
+export const deleteMyAccount = (password: string): Promise<void> =>
+  request.post('/account/delete', { password }, quiet)

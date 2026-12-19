@@ -1,12 +1,12 @@
 import { FormEvent, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { ArrowLeft, CheckCircle2, ExternalLink, KeyRound, Loader2, LogOut } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Download, ExternalLink, KeyRound, Loader2, LogOut, ShieldCheck, Trash2 } from 'lucide-react'
 import SenseiBrand from '@/components/SenseiBrand'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuthStore } from '@/store/authStore'
-import { changePassword, makeResetLink, removeGeminiKey, saveGeminiKey, SenseiUser } from '@/services/auth'
+import { changePassword, deleteMyAccount, downloadMyData, removeGeminiKey, saveGeminiKey, SenseiUser } from '@/services/auth'
 
 const card = 'rounded-2xl bg-[#fffaf1] p-6 shadow-sm ring-1 ring-black/5 sm:p-8'
 const sealButton =
@@ -48,22 +48,23 @@ function UsageSummary({ usage }: { usage: SenseiUser['usage'] }) {
   )
 }
 
-function OwnerResetLink() {
-  const [email, setEmail] = useState('')
+/** Download everything, or delete the account and everything in it. */
+function YourData({ isOwner, onDeleted }: { isOwner: boolean; onDeleted: () => void }) {
+  const [confirming, setConfirming] = useState(false)
+  const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const [link, setLink] = useState('')
+  const [error, setError] = useState('')
 
-  const submit = async (e: FormEvent) => {
+  const remove = async (e: FormEvent) => {
     e.preventDefault()
     setBusy(true)
-    setLink('')
+    setError('')
     try {
-      const res = await makeResetLink(email.trim())
-      setLink(res.link)
-      await navigator.clipboard?.writeText(res.link).catch(() => undefined)
-      toast.success('Reset link copied')
+      await deleteMyAccount(password)
+      toast.success('Your account and everything in it has been deleted.')
+      onDeleted()
     } catch (err: any) {
-      toast.error(err?.msg || 'Could not make a reset link.')
+      setError(err?.msg || 'Could not delete the account.')
     } finally {
       setBusy(false)
     }
@@ -71,29 +72,42 @@ function OwnerResetLink() {
 
   return (
     <section className={card}>
-      <h2 className="font-display text-xl font-bold">Help someone back in</h2>
+      <h2 className="font-display text-xl font-bold">Your data</h2>
       <p className="mt-1 text-sm text-neutral-600">
-        Make a password reset link for a student who is locked out, then send it to them yourself. It works once, for 24 hours.
+        Sensei keeps your notebooks, sources, chats and notes only to show them to you. Your Gemini key is stored encrypted.
       </p>
-      <form onSubmit={submit} className="mt-4 flex flex-wrap gap-3">
-        <Input
-          type="email"
-          required
-          placeholder="student@example.com"
-          value={email}
-          onChange={e => setEmail(e.target.value)}
-          className="min-w-0 flex-1 bg-white"
-        />
-        <button type="submit" disabled={busy} className={sealButton}>
-          {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-          Make link
+      <div className="mt-4 flex flex-wrap gap-3">
+        <button type="button" onClick={downloadMyData} className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 px-4 py-2 text-sm font-medium hover:bg-white">
+          <Download className="h-4 w-4" /> Download my data
         </button>
-      </form>
-      {link && (
-        <p className="mt-3 rounded-lg bg-white px-3 py-2 font-mono text-xs break-all text-neutral-700 ring-1 ring-black/5">
-          {link}
-        </p>
+        {!isOwner && !confirming && (
+          <button type="button" onClick={() => setConfirming(true)} className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50">
+            <Trash2 className="h-4 w-4" /> Delete my account
+          </button>
+        )}
+      </div>
+      {confirming && (
+        <form onSubmit={remove} className="mt-4 rounded-xl bg-red-50 p-4 ring-1 ring-red-200">
+          <p className="text-sm font-semibold text-red-900">Delete your account for good?</p>
+          <p className="mt-1 text-sm text-red-900/80">
+            Every notebook, source, chat, note, flashcard and quiz is deleted right away and can't be brought back.
+            Download your data first if you want a copy.
+          </p>
+          <Label htmlFor="delete-password" className="mt-3 block text-red-900">Type your password to confirm</Label>
+          <div className="mt-1.5 flex flex-wrap gap-2">
+            <Input id="delete-password" type="password" required autoComplete="current-password" value={password}
+              onChange={e => setPassword(e.target.value)} className="min-w-0 flex-1 bg-white" />
+            <button type="submit" disabled={busy || !password} className="inline-flex items-center gap-2 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-60">
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />} Delete everything
+            </button>
+            <button type="button" onClick={() => { setConfirming(false); setPassword(''); setError('') }} className="rounded-xl px-3 py-2 text-sm text-neutral-700 hover:bg-white">
+              Cancel
+            </button>
+          </div>
+          {error && <p className="mt-2 text-sm text-red-800">{error}</p>}
+        </form>
       )}
+      {isOwner && <p className="mt-3 text-xs text-neutral-500">Owner accounts can't be deleted from here.</p>}
     </section>
   )
 }
@@ -282,7 +296,17 @@ export default function AccountPage() {
               </form>
             </section>
 
-            {user.is_admin && <OwnerResetLink />}
+            {user.is_admin && (
+              <Link to="/owner" className={`${card} flex items-center gap-4 transition hover:ring-[var(--color-seal)]/40`}>
+                <ShieldCheck className="h-8 w-8 shrink-0 text-[var(--color-seal)]" />
+                <span>
+                  <span className="block font-display text-xl font-bold">Owner dashboard</span>
+                  <span className="block text-sm text-neutral-600">Students, usage, storage, limits and reset links.</span>
+                </span>
+              </Link>
+            )}
+
+            <YourData isOwner={user.is_admin} onDeleted={() => { useAuthStore.setState({ status: 'signed_out', user: null }); navigate('/', { replace: true }) }} />
 
             <section className={`${card} flex flex-wrap items-center justify-between gap-4`}>
               <div>

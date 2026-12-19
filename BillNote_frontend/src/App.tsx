@@ -13,6 +13,7 @@ import { NEED_KEY_EVENT } from '@/utils/request'
 const NotebooksPage = lazy(() => import('@/pages/Notebooks'))
 const NotebookPage = lazy(() => import('@/pages/Notebook'))
 const AccountPage = lazy(() => import('@/pages/Account'))
+const OwnerPage = lazy(() => import('@/pages/Owner'))
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'))
 
 function FullPageLoading() {
@@ -27,6 +28,13 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   const user = useAuthStore(s => s.user)
   if (status === 'checking') return <FullPageLoading />
   if (status !== 'signed_in' || !user) return <Navigate to="/login" replace />
+  return <>{children}</>
+}
+
+// The owner dashboard: owners only (the server checks too).
+function RequireOwner({ children }: { children: React.ReactNode }) {
+  const user = useAuthStore(s => s.user)
+  if (!user?.is_admin) return <Navigate to="/notebooks" replace />
   return <>{children}</>
 }
 
@@ -89,6 +97,7 @@ function App() {
           <Route path="/notebooks" element={backendGate(<RequireAuth><NotebooksPage /></RequireAuth>)} />
           <Route path="/notebooks/:id" element={backendGate(<RequireAuth><NotebookPage /></RequireAuth>)} />
           <Route path="/account" element={backendGate(<RequireAuth><AccountPage /></RequireAuth>)} />
+          <Route path="/owner" element={backendGate(<RequireAuth><RequireOwner><OwnerPage /></RequireOwner></RequireAuth>)} />
           {/* Old addresses from v1 */}
           <Route path="/app/*" element={<Navigate to="/notebooks" replace />} />
           <Route path="/settings/*" element={<Navigate to="/account" replace />} />

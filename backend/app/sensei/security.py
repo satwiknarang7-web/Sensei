@@ -114,6 +114,8 @@ RULES: List[Tuple[str, str, str, int, int, str]] = [
     ("POST", "/api/auth/forgot_password", "forgot", 5, 900, "ip"),
     ("POST", "/api/auth/reset_password", "reset", 10, 900, "ip"),
     ("PUT", "/api/account/gemini_key", "key", 10, 3600, "user"),
+    ("GET", "/api/account/export", "export", 5, 3600, "user"),
+    ("POST", "/api/account/delete", "delete", 5, 900, "user"),
     ("POST", "/api/notebooks/", "write", 60, 60, "user"),
     ("POST", "re:^/api/notebooks/[^/]+/chat$", "chat", 20, 60, "user"),
 ]

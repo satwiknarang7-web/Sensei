@@ -25,6 +25,7 @@ load_dotenv()
 from app.sensei import accounts, file_sync, jobs, migrate, models, notes, security, sources, study  # noqa: E402
 from app.sensei import notebooks as notebooks_router  # noqa: E402
 from app.sensei import chat as chat_router  # noqa: E402
+from app.sensei import owner as owner_router  # noqa: E402
 from app.sensei import router as sensei_router  # noqa: E402
 from app.sensei.http import fail  # noqa: E402
 from app.utils.logger import get_logger  # noqa: E402
@@ -60,6 +61,7 @@ app = FastAPI(title="Sensei", lifespan=lifespan, docs_url=None, redoc_url=None, 
 app.include_router(sensei_router.router, prefix="/api")
 app.include_router(notebooks_router.router, prefix="/api")
 app.include_router(chat_router.router, prefix="/api")
+app.include_router(owner_router.router, prefix="/api")
 
 
 @app.exception_handler(StarletteHTTPException)

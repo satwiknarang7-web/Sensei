@@ -1,6 +1,6 @@
 import { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { LogOut, UserRound } from 'lucide-react'
+import { LogOut, ShieldCheck, UserRound } from 'lucide-react'
 import SenseiBrand from '@/components/SenseiBrand'
 import { useAuthStore } from '@/store/authStore'
 
@@ -16,6 +16,16 @@ export default function AppHeader({ children }: { children?: ReactNode }) {
         <SenseiBrand to="/notebooks" size="sm" className="shrink-0" compact={!!children} />
         <div className="flex min-w-0 flex-1 items-center gap-2">{children}</div>
         <nav className="flex shrink-0 items-center gap-1 text-sm">
+          {user?.is_admin && (
+            <Link
+              to="/owner"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-medium text-neutral-600 hover:bg-black/5 hover:text-neutral-900"
+              title="Owner dashboard"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              <span className="hidden lg:inline">Owner</span>
+            </Link>
+          )}
           <Link
             to="/account"
             className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-medium text-neutral-600 hover:bg-black/5 hover:text-neutral-900"
