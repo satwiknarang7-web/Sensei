@@ -31,7 +31,8 @@ export default defineConfig(({ mode }) => {
   const appVersion = env.VITE_APP_VERSION || process.env.VITE_APP_VERSION || readAppVersion()
 
   return {
-    base: './',
+    // SENSEI: absolute asset paths on Vercel (BrowserRouter deep links); relative for Tauri/Docker.
+    base: process.env.VERCEL ? '/' : './',
     define: {
       __APP_VERSION__: JSON.stringify(appVersion),
     },

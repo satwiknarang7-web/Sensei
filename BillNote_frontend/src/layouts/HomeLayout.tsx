@@ -60,7 +60,7 @@ const HomeLayout: FC<IProps> = ({ NoteForm, Preview, History }) => {
                       </button>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <span>收起工作区</span>
+                      <span>Hide workspace</span>
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
@@ -72,7 +72,7 @@ const HomeLayout: FC<IProps> = ({ NoteForm, Preview, History }) => {
                       </Link>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <span>全局配置</span>
+                      <span>Settings</span>
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
@@ -99,7 +99,7 @@ const HomeLayout: FC<IProps> = ({ NoteForm, Preview, History }) => {
                 </button>
               </TooltipTrigger>
               <TooltipContent side="right">
-                <span>展开工作区</span>
+                <span>Show workspace</span>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -118,7 +118,7 @@ const HomeLayout: FC<IProps> = ({ NoteForm, Preview, History }) => {
         >
           <aside className="flex h-full flex-col overflow-hidden border-r border-neutral-200 bg-white">
             <header className="flex h-10 shrink-0 items-center justify-between border-b border-neutral-100 px-3">
-              <span className="text-sm font-medium text-gray-600">生成历史</span>
+              <span className="text-sm font-medium text-gray-600">History</span>
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -130,7 +130,7 @@ const HomeLayout: FC<IProps> = ({ NoteForm, Preview, History }) => {
                     </button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <span>收起历史</span>
+                    <span>Hide history</span>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
@@ -156,7 +156,7 @@ const HomeLayout: FC<IProps> = ({ NoteForm, Preview, History }) => {
                 </button>
               </TooltipTrigger>
               <TooltipContent side="right">
-                <span>展开历史</span>
+                <span>Show history</span>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>

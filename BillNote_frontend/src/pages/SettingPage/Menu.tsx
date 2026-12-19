@@ -11,19 +11,19 @@ const Menu = () => {
   const menuList: IMenuProps[] = [
     {
       id: 'model',
-      name: 'AI 模型设置',
+      name: 'AI models',
       icon: <BotMessageSquare />,
       path: '/settings/model',
     },
     {
       id: 'transcriber',
-      name: '音频转写配置',
+      name: 'Transcription',
       icon: <Captions />,
       path: '/settings/transcriber',
     },
     {
       id: 'download',
-      name: '下载配置',
+      name: 'Downloads & cookies',
       icon: <HardDriveDownload />,
       path: '/settings/download',
     },
@@ -36,13 +36,13 @@ const Menu = () => {
     // },
     {
       id: 'monitor',
-      name: '部署监控',
+      name: 'System status',
       icon: <Activity />,
       path: '/settings/monitor',
     },
     {
       id: 'about',
-      name: '关于',
+      name: 'About',
       icon: <Info />,
       path: '/settings/about',
     },
@@ -56,8 +56,8 @@ const Menu = () => {
   return (
     <div className="flex h-full flex-col">
       <div className={'flex w-full flex-col gap-2'}>
-        <div className="text-2xl font-medium">设置</div>
-        <div className="text-sm font-light text-gray-800">全局配置与模型设置</div>
+        <div className="text-2xl font-medium">Settings</div>
+        <div className="text-sm font-light text-gray-800">Models, transcription and downloads</div>
       </div>
       <div className="mt-6 flex-1">
         {menuList &&

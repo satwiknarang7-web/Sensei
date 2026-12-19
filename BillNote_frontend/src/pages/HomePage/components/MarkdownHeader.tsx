@@ -96,7 +96,7 @@ export function MarkdownHeader({
               <div className="flex items-center">
                 {(() => {
                   const idx = currentTask?.markdown.findIndex(v => v.ver_id === currentVerId)
-                  return idx !== -1 ? `版本（${currentVerId.slice(-6)}）` : ''
+                  return idx !== -1 ? `Version (${currentVerId.slice(-6)})` : ''
                 })()}
               </div>
             </SelectTrigger>
@@ -106,7 +106,7 @@ export function MarkdownHeader({
                 const shortId = v.ver_id.slice(-6)
                 return (
                   <SelectItem key={v.ver_id} value={v.ver_id}>
-                    {`版本（${shortId}）`}
+                    {`Version (${shortId})`}
                   </SelectItem>
                 )
               })}
@@ -122,7 +122,7 @@ export function MarkdownHeader({
         </Badge>
 
         {createAt && (
-          <div className="text-muted-foreground text-sm">创建时间: {formatDate(createAt)}</div>
+          <div className="text-muted-foreground text-sm">Created: {formatDate(createAt)}</div>
         )}
       </div>
 
@@ -140,10 +140,10 @@ export function MarkdownHeader({
                 className="h-8 px-2"
               >
                 <BrainCircuit className="mr-1.5 h-4 w-4" />
-                <span className="text-sm">{viewMode == 'preview' ? '思维导图' : 'markdown'}</span>
+                <span className="text-sm">{viewMode == 'preview' ? 'Mind map' : 'Notes'}</span>
               </Button>
             </TooltipTrigger>
-            <TooltipContent>思维导图</TooltipContent>
+            <TooltipContent>Mind map</TooltipContent>
           </Tooltip>
         </TooltipProvider>
         <TooltipProvider>
@@ -151,10 +151,10 @@ export function MarkdownHeader({
             <TooltipTrigger asChild>
               <Button onClick={handleCopy} variant="ghost" size="sm" className="h-8 px-2">
                 <Copy className="mr-1.5 h-4 w-4" />
-                <span className="text-sm">{copied ? '已复制' : '复制'}</span>
+                <span className="text-sm">{copied ? 'Copied' : 'Copy'}</span>
               </Button>
             </TooltipTrigger>
-            <TooltipContent>复制内容</TooltipContent>
+            <TooltipContent>Copy notes</TooltipContent>
           </Tooltip>
         </TooltipProvider>
 
@@ -163,10 +163,10 @@ export function MarkdownHeader({
             <TooltipTrigger asChild>
               <Button onClick={onDownload} variant="ghost" size="sm" className="h-8 px-2">
                 <Download className="mr-1.5 h-4 w-4" />
-                <span className="text-sm">导出 Markdown</span>
+                <span className="text-sm">Export Markdown</span>
               </Button>
             </TooltipTrigger>
-            <TooltipContent>下载为 Markdown 文件</TooltipContent>
+            <TooltipContent>Download as a Markdown file</TooltipContent>
           </Tooltip>
         </TooltipProvider>
         <TooltipProvider>
@@ -181,10 +181,10 @@ export function MarkdownHeader({
                 className="h-8 px-2"
               >
                 {/*<Download className="mr-1.5 h-4 w-4" />*/}
-                <span className="text-sm">原文参照</span>
+                <span className="text-sm">Transcript</span>
               </Button>
             </TooltipTrigger>
-            <TooltipContent>原文参照</TooltipContent>
+            <TooltipContent>Show transcript</TooltipContent>
           </Tooltip>
         </TooltipProvider>
         {setShowChat && (
@@ -198,10 +198,10 @@ export function MarkdownHeader({
                   className="h-8 px-2"
                 >
                   <MessageSquare className="mr-1.5 h-4 w-4" />
-                  <span className="text-sm">AI 问答</span>
+                  <span className="text-sm">Ask AI</span>
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>基于笔记内容的 AI 问答</TooltipContent>
+              <TooltipContent>Ask questions about these notes</TooltipContent>
             </Tooltip>
           </TooltipProvider>
         )}

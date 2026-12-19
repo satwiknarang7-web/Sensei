@@ -1,4 +1,5 @@
 from app.gpt.prompt import BASE_PROMPT
+from app.sensei.prompts import SENSEI_BASE_PROMPT, SENSEI_FORMATS  # SENSEI
 
 note_formats = [
     {'label': '目录', 'value': 'toc'},
@@ -8,6 +9,7 @@ note_formats = [
 ]
 
 note_styles = [
+    {'label': 'Sensei study notes', 'value': 'sensei'},  # SENSEI
     {'label': '精简', 'value': 'minimal'},
     {'label': '详细', 'value': 'detailed'},
     {'label': '学术', 'value': 'academic'},
@@ -22,6 +24,15 @@ note_styles = [
 
 # 生成 BASE_PROMPT 函数
 def generate_base_prompt(title, segment_text, tags, _format=None, style=None, extras=None):
+    # SENSEI: English study-notes prompt with its own format rules.
+    if style == 'sensei':
+        prompt = SENSEI_BASE_PROMPT.format(video_title=title, segment_text=segment_text, tags=tags)
+        rules = [SENSEI_FORMATS.get(f, '') for f in (_format or [])]
+        prompt += "\n".join(r for r in rules if r)
+        if extras:
+            prompt += f"\n\n{extras}"
+        return prompt
+
     # 生成 Base Prompt 开头部分
     prompt = BASE_PROMPT.format(
         video_title=title,

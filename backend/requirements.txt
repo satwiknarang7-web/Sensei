@@ -127,3 +127,6 @@ yarl==1.19.0
 youtube-transcript-api>=1.0.0
 yt-dlp>=2026.7.4
 zopfli==0.2.3.post1
+psycopg2-binary>=2.9.9
+google-genai>=1.20.0
+setuptools<81  # SENSEI: ctranslate2 (faster-whisper) still imports pkg_resources

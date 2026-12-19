@@ -13,6 +13,7 @@ export interface IResponse<T = any> {
 declare module 'axios' {
   export interface AxiosRequestConfig {
     suppressToast?: boolean
+    __senseiRetried?: boolean
   }
 }
 
@@ -24,8 +25,33 @@ const baseURL = import.meta.env.VITE_API_BASE_URL;
 // 创建实例
  const request: AxiosInstance = axios.create({
   baseURL: baseURL || '/api',
-  timeout: 10000,
+  timeout: 30000, // SENSEI: the free backend can be slow to wake up
 });
+
+// SENSEI: access password. The backend returns 401 when SENSEI_ACCESS_TOKEN is set
+// and the request has no (or a wrong) X-Sensei-Token header.
+const TOKEN_KEY = 'sensei-access-token'
+export const getAccessToken = () => localStorage.getItem(TOKEN_KEY) || ''
+
+request.interceptors.request.use(config => {
+  const token = getAccessToken()
+  if (token) config.headers.set('X-Sensei-Token', token)
+  return config
+})
+
+let askingForPassword: Promise<string | null> | null = null
+function askForPassword(): Promise<string | null> {
+  if (!askingForPassword) {
+    askingForPassword = Promise.resolve().then(() => {
+      const value = window.prompt('Enter your Sensei access password')
+      if (value) localStorage.setItem(TOKEN_KEY, value.trim())
+      return value ? value.trim() : null
+    }).finally(() => {
+      setTimeout(() => { askingForPassword = null }, 0)
+    })
+  }
+  return askingForPassword
+}
 
 // 响应拦截器
 request.interceptors.response.use(
@@ -38,25 +64,34 @@ request.interceptors.response.use(
     } else {
       // 业务错误，统一显示后端返回的错误消息（除非调用方显式 suppressToast）
       if (!response.config?.suppressToast) {
-        toast.error(res.msg || '操作失败，请稍后再试');
+        toast.error(res.msg || 'Something went wrong. Please try again.');
       }
       return Promise.reject(res); // 拒绝Promise，让业务代码可以捕获并处理
     }
   },
-  (error) => {
+  async (error) => {
+    // SENSEI: ask for the access password once, then retry the request.
+    if (error?.response?.status === 401 && error.config && !error.config.__senseiRetried) {
+      const token = await askForPassword()
+      if (token) {
+        error.config.__senseiRetried = true
+        error.config.headers.set('X-Sensei-Token', token)
+        return request(error.config)
+      }
+    }
     const suppress = error?.config?.suppressToast === true
     // 网络/服务器错误
     const res = error?.response?.data as IResponse | undefined;
     if (res) {
       // 如果后端有返回错误信息，则显示后端信息
-      if (!suppress) toast.error(res.msg || '服务器错误，请稍后再试');
+      if (!suppress) toast.error(res.msg || 'Server error. Please try again.');
       return Promise.reject(res);
     } else {
       // 没有响应数据（如网络中断），显示通用网络错误
-      if (!suppress) toast.error('请求失败，请检查网络连接或稍后再试')
+      if (!suppress) toast.error('Request failed. Check your connection or try again.')
       return Promise.reject({
         code: -1,
-        msg: '请求失败，请检查网络连接',
+        msg: 'Request failed. Check your connection.',
         data: null
       } as IResponse);
     }

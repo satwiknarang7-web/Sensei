@@ -50,16 +50,16 @@ const TranscriptViewer = () => {
 
   return (
       <div className="transcript-viewer flex h-full w-full flex-col  rounded-md border bg-white p-4 shadow-sm">
-        <h2 className="mb-4 text-lg font-medium">转写结果</h2>
+        <h2 className="mb-4 text-lg font-medium">Transcript</h2>
         {!task?.transcript?.segments?.length ? (
-            <div className="flex h-full items-center justify-center text-muted-foreground">暂无转写内容</div>
+            <div className="flex h-full items-center justify-center text-muted-foreground">No transcript yet</div>
         ) : (
             <>
 
 
             <div className="mb-3 grid grid-cols-[80px_1fr] gap-2 border-b pb-2 text-xs font-medium text-muted-foreground">
-                <div>时间</div>
-                <div>内容</div>
+                <div>Time</div>
+                <div>Text</div>
               </div>
             <ScrollArea className="w-full overflow-y-auto">
 
@@ -106,8 +106,8 @@ const TranscriptViewer = () => {
 
         {task?.transcript?.segments?.length > 0 && (
             <div className="mt-4 flex justify-between border-t pt-3 text-xs text-slate-500">
-              <span>共 {task.transcript.segments.length} 条片段</span>
-              <span>总时长: {formatTime(task.transcript.segments[task.transcript.segments.length - 1]?.end || 0)}</span>
+              <span>{task.transcript.segments.length} segments</span>
+              <span>Duration: {formatTime(task.transcript.segments[task.transcript.segments.length - 1]?.end || 0)}</span>
             </div>
         )}
       </div>

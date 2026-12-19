@@ -12,7 +12,7 @@ def prepend_source_link(markdown: str | None, source_url: str) -> str | None:
     if not source:
         return markdown
 
-    header = f"> 来源链接：{source}"
+    header = f"> Source: {source}"  # SENSEI: English label
     lines = markdown.splitlines()
     first_non_empty_idx = None
     for idx, line in enumerate(lines):
@@ -22,7 +22,7 @@ def prepend_source_link(markdown: str | None, source_url: str) -> str | None:
 
     if first_non_empty_idx is not None:
         first_line = lines[first_non_empty_idx].strip()
-        if first_line.startswith("> 来源链接：") or first_line.startswith("来源链接："):
+        if first_line.startswith(("> 来源链接：", "来源链接：", "> Source:")):
             lines[first_non_empty_idx] = header
             return "\n".join(lines)
 
@@ -34,33 +34,28 @@ def prepend_source_link(markdown: str | None, source_url: str) -> str | None:
 def replace_content_markers(markdown: str, video_id: str, platform: str = 'bilibili') -> str:
     """
     替换 *Content-04:16*、Content-04:16 或 Content-[04:16] 为超链接，跳转到对应平台视频的时间位置
+    SENSEI: also accepts h:mm:ss and uses English link text.
     """
-    # 匹配三种形式：*Content-04:16*、Content-04:16、Content-[04:16]
-    pattern = r"(?:\*?)Content-(?:\[(\d{2}):(\d{2})\]|(\d{2}):(\d{2}))"
-
-    safe_video_id = video_id
+    pattern = r"\*?Content-(?:\[(?:(\d{1,2}):)?(\d{1,3}):(\d{2})\]|(?:(\d{1,2}):)?(\d{1,3}):(\d{2}))\*?"
 
     def replacer(match):
-        mm = match.group(1) or match.group(3)
-        ss = match.group(2) or match.group(4)
-        total_seconds = int(mm) * 60 + int(ss)
+        if match.group(2):
+            hh, mm, ss = match.group(1), match.group(2), match.group(3)
+        else:
+            hh, mm, ss = match.group(4), match.group(5), match.group(6)
+        total_seconds = int(hh or 0) * 3600 + int(mm) * 60 + int(ss)
+        label = f"{int(hh)}:{int(mm):02d}:{ss}" if hh else f"{int(mm):02d}:{ss}"
 
         if platform == 'bilibili':
-            video_id = video_id.replace("_p", "?p=")
-            url = f"https://www.bilibili.com/video/{video_id}&t={total_seconds}"
-            parsed_video_id = safe_video_id.replace("_p", "?p=")
+            parsed_video_id = video_id.replace("_p", "?p=")
             url = f"https://www.bilibili.com/video/{parsed_video_id}&t={total_seconds}"
         elif platform == 'youtube':
             url = f"https://www.youtube.com/watch?v={video_id}&t={total_seconds}s"
-            url = f"https://www.youtube.com/watch?v={safe_video_id}&t={total_seconds}s"
         elif platform == 'douyin':
             url = f"https://www.douyin.com/video/{video_id}"
-            url = f"https://www.douyin.com/video/{safe_video_id}"
-            return f"[原片 @ {mm}:{ss}]({url})"
         else:
-            return f"({mm}:{ss})"
+            return f"({label})"
 
-        return f"[原片 @ {mm}:{ss}]({url})"
+        return f"[▶ {label}]({url})"
 
     return re.sub(pattern, replacer, markdown)
-

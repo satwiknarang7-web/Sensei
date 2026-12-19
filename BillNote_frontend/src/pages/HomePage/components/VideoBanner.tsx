@@ -8,10 +8,10 @@ interface VideoBannerProps {
 
 /** 平台 label 映射 */
 const platformLabel: Record<string, string> = {
-  bilibili: '哔哩哔哩',
+  bilibili: 'Bilibili',
   youtube: 'YouTube',
-  douyin: '抖音',
-  xiaohongshu: '小红书',
+  douyin: 'Douyin',
+  xiaohongshu: 'Xiaohongshu',
 }
 
 export default function VideoBanner({ audioMeta, videoUrl }: VideoBannerProps) {
@@ -77,7 +77,7 @@ export default function VideoBanner({ audioMeta, videoUrl }: VideoBannerProps) {
             className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/25"
           >
             <ExternalLink className="h-3.5 w-3.5" />
-            <span>原视频</span>
+            <span>Original video</span>
           </a>
         )}
       </div>

@@ -1,0 +1,58 @@
+name: Deploy backend to Hugging Face Space
+
+# Needs, in GitHub repo settings:
+#   Secrets   -> HF_TOKEN  (Hugging Face access token with "write" permission)
+#   Variables -> HF_SPACE  (e.g. your-hf-username/sensei-backend)
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "deploy/huggingface/**"
+      - ".github/workflows/deploy-backend-hf.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-hf
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check configuration
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+        run: |
+          if [ -z "$HF_TOKEN" ] || [ -z "$HF_SPACE" ]; then
+            echo "::warning::HF_TOKEN secret or HF_SPACE variable not set yet; skipping deploy."
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: Assemble Space contents
+        if: env.SKIP != '1'
+        run: |
+          mkdir space
+          cp deploy/huggingface/Dockerfile space/Dockerfile
+          cp deploy/huggingface/README.md space/README.md
+          rsync -a --exclude '__pycache__' --exclude '/tests' --exclude '*.db' \
+            --exclude '/note_results' --exclude '/static' --exclude '/config' --exclude '/uploads' --exclude '/data' \
+            backend/ space/backend/
+
+      - name: Push to Hugging Face
+        if: env.SKIP != '1'
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+        run: |
+          cd space
+          git init -q -b main
+          git config user.email "actions@github.com"
+          git config user.name "GitHub Actions"
+          git add -A
+          git commit -q -m "Deploy ${GITHUB_SHA::7}"
+          HF_USER="${HF_SPACE%%/*}"
+          git push --force "https://${HF_USER}:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE}" main

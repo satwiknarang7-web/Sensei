@@ -67,7 +67,7 @@ function App() {
       <StartupBanner />
       <BackendHealthIndicator />
       <Router>
-        <Suspense fallback={<div className="flex h-screen items-center justify-center">加载中…</div>}>
+        <Suspense fallback={<div className="flex h-screen items-center justify-center">Loading…</div>}>
           <Routes>
             <Route path="/onboarding" element={<Onboarding />} />
             <Route path="/" element={<OnboardingGuard><Index /></OnboardingGuard>}>

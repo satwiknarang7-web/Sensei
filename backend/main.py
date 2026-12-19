@@ -18,6 +18,8 @@ from app import create_app
 from app.services.transcriber_config_manager import TranscriberConfigManager
 from events import register_handler
 from ffmpeg_helper import ensure_ffmpeg_or_raise
+from app.sensei import file_sync  # SENSEI
+from app.sensei.bootstrap import access_guard, configure_gemini_provider, cors_origins  # SENSEI
 
 logger = get_logger(__name__)
 load_dotenv()
@@ -47,6 +49,9 @@ async def lifespan(app: FastAPI):
 
         logger.info("[startup 2/5] init_db() — 初始化 SQLite 数据库")
         init_db()
+        # SENSEI: bring back notes/settings/screenshots saved in Postgres (Neon),
+        # since hosts like Hugging Face Spaces start with an empty disk.
+        file_sync.restore()
 
         logger.info("[startup 3/5] TranscriberConfigManager — 读取转写器配置")
         # 转写器不再在启动时强制初始化，而是在首次生成笔记时按需创建。
@@ -59,6 +64,8 @@ async def lifespan(app: FastAPI):
 
         logger.info("[startup 4/5] seed_default_providers() — 初始化默认 LLM 供应商")
         seed_default_providers()
+        configure_gemini_provider()  # SENSEI: GEMINI_API_KEY env -> Gemini provider + model
+        file_sync.start()  # SENSEI
 
         # 把已配置的代理 export 到环境变量，让 huggingface_hub（whisper 模型下载）
         # 也能走代理——含转写时的按需下载（issue #417）。
@@ -73,6 +80,7 @@ async def lifespan(app: FastAPI):
         raise
 
     yield
+    file_sync.stop()  # SENSEI: save last changes before shutdown
 
 app = create_app(lifespan=lifespan)
 
@@ -92,8 +100,13 @@ CORS_ORIGIN_REGEX = (
     r"|^https?://tauri\.localhost$"
 )
 
+# SENSEI: password check for /api (enabled when SENSEI_ACCESS_TOKEN is set).
+# Registered before CORS so CORS stays the outer layer and 401s carry CORS headers.
+app.middleware("http")(access_guard)
+
 app.add_middleware(
     CORSMiddleware,
+    allow_origins=cors_origins(),  # SENSEI: extra origins from CORS_ALLOW_ORIGINS
     allow_origin_regex=CORS_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],

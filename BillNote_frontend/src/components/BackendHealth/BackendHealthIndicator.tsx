@@ -78,10 +78,10 @@ const BackendHealthIndicator = () => {
   }
 
   const labelMap: Record<Health, string> = {
-    green: '后端运行正常',
-    yellow: '后端运行中（部分检查未通过）',
-    red: status === 'terminated' ? `后端已退出 (code=${exitCode ?? 'unknown'})` : '后端无响应',
-    unknown: '后端状态未知',
+    green: 'Backend is running',
+    yellow: 'Backend running (some checks failed)',
+    red: status === 'terminated' ? `Backend exited (code=${exitCode ?? 'unknown'})` : 'Backend not responding',
+    unknown: 'Backend status unknown',
   }
 
   return (
@@ -92,7 +92,7 @@ const BackendHealthIndicator = () => {
         onClick={() => setOpen(true)}
       >
         <span className={`inline-block h-2 w-2 rounded-full ${colorMap[health]}${health === 'red' || health === 'yellow' ? ' animate-pulse' : ''}`} />
-        <span className="text-gray-700">后端</span>
+        <span className="text-gray-700">Backend</span>
       </button>
 
       {open && (

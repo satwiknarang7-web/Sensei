@@ -7,6 +7,9 @@ load_dotenv()
 
 # 默认 SQLite，如果想换 PostgreSQL 或 MySQL，可以直接改 .env
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///bili_note.db")
+# SENSEI: Neon/Heroku style "postgres://" URLs are not accepted by SQLAlchemy.
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = "postgresql://" + DATABASE_URL[len("postgres://"):]
 
 # SQLite 需要特定连接参数，其他数据库不需要
 engine_args = {}
@@ -16,9 +19,12 @@ if DATABASE_URL.startswith("sqlite"):
 _pool_args = {}
 if not DATABASE_URL.startswith("sqlite"):
     _pool_args = {
-        "pool_size": int(os.getenv("DB_POOL_SIZE", "10")),
-        "max_overflow": int(os.getenv("DB_MAX_OVERFLOW", "20")),
+        # SENSEI: small pool for Neon's free tier; recycle so idle connections
+        # closed by Neon's auto-suspend are replaced.
+        "pool_size": int(os.getenv("DB_POOL_SIZE", "5")),
+        "max_overflow": int(os.getenv("DB_MAX_OVERFLOW", "5")),
         "pool_pre_ping": True,
+        "pool_recycle": int(os.getenv("DB_POOL_RECYCLE", "240")),
     }
 
 engine = create_engine(

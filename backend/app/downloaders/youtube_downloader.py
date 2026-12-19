@@ -132,7 +132,8 @@ class YoutubeDownloader(Downloader, ABC):
         :return: TranscriptResult 或 None
         """
         if langs is None:
-            langs = ['zh-Hans', 'zh', 'zh-CN', 'zh-TW', 'en', 'en-US', 'ja']
+            # SENSEI: English first; other languages still work as fallbacks.
+            langs = ['en', 'en-US', 'en-GB', 'zh-Hans', 'zh', 'zh-CN', 'zh-TW', 'ja']
 
         video_id = extract_video_id(video_url, "youtube")
         fetcher = YouTubeSubtitleFetcher()

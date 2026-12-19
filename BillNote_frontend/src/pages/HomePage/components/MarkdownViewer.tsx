@@ -40,11 +40,11 @@ interface MarkdownViewerProps {
 }
 
 const steps = [
-  { label: '解析链接', key: 'PARSING' },
-  { label: '下载音频', key: 'DOWNLOADING' },
-  { label: '转写文字', key: 'TRANSCRIBING' },
-  { label: '总结内容', key: 'SUMMARIZING' },
-  { label: '保存完成', key: 'SUCCESS' },
+  { label: 'Reading link', key: 'PARSING' },
+  { label: 'Watching video', key: 'DOWNLOADING' },
+  { label: 'Transcribing', key: 'TRANSCRIBING' },
+  { label: 'Writing notes', key: 'SUMMARIZING' },
+  { label: 'Done', key: 'SUCCESS' },
 ]
 
 const remarkPlugins = [gfm, remarkMath]
@@ -96,11 +96,11 @@ function createMarkdownComponents(baseURL: string) {
     a: ({ href, children, ...props }: any) => {
       const isOriginLink =
         typeof children[0] === 'string' &&
-        (children[0] as string).startsWith('原片 @')
+        /^(▶ |原片 @)/.test(children[0] as string)
 
       if (isOriginLink) {
-        const timeMatch = (children[0] as string).match(/原片 @ (\d{2}:\d{2})/)
-        const timeText = timeMatch ? timeMatch[1] : '原片'
+        const timeMatch = (children[0] as string).match(/(?:▶|原片 @) ((?:\d{1,2}:)?\d{1,3}:\d{2})/)
+        const timeText = timeMatch ? timeMatch[1] : 'video'
 
         return (
           <span className="origin-link my-2 inline-flex">
@@ -112,7 +112,7 @@ function createMarkdownComponents(baseURL: string) {
               {...props}
             >
               <Play className="h-3.5 w-3.5" />
-              <span>原片（{timeText}）</span>
+              <span>Watch ({timeText})</span>
             </a>
           </span>
         )
@@ -147,7 +147,7 @@ function createMarkdownComponents(baseURL: string) {
           if (target) {
             target.scrollIntoView({ behavior: 'smooth', block: 'start' })
           } else {
-            toast.error('未找到对应章节')
+            toast.error('Section not found')
           }
         }
 
@@ -248,7 +248,7 @@ function createMarkdownComponents(baseURL: string) {
               <button
                 onClick={() => {
                   navigator.clipboard.writeText(codeContent)
-                  toast.success('代码已复制')
+                  toast.success('Code copied')
                 }}
                 className="bg-background/80 hover:bg-background flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors"
               >
@@ -370,10 +370,10 @@ const MarkdownViewer: FC<MarkdownViewerProps> = memo(({ status }) => {
     try {
       await navigator.clipboard.writeText(selectedContent)
       setCopied(true)
-      toast.success('已复制到剪贴板')
+      toast.success('Copied to clipboard')
       setTimeout(() => setCopied(false), 2000)
     } catch (e) {
-      toast.error('复制失败')
+      toast.error('Copy failed')
     }
   }
   const alertButton = {
@@ -384,7 +384,7 @@ const MarkdownViewer: FC<MarkdownViewerProps> = memo(({ status }) => {
   }
   const exportButton = {
     id: 'export',
-    title: '导出思维导图',
+    title: 'Export mind map',
     content: '⤓',
     onClick: () => {
       const svgEl = svgRef.current
@@ -421,8 +421,8 @@ const MarkdownViewer: FC<MarkdownViewerProps> = memo(({ status }) => {
         <StepBar steps={steps} currentStep={taskStatus} />
         <Loading className="h-5 w-5" />
         <div className="text-center text-sm">
-          <p className="text-lg font-bold">正在生成笔记，请稍候…</p>
-          <p className="mt-2 text-xs text-neutral-500">这可能需要几秒钟时间，取决于视频长度</p>
+          <p className="text-lg font-bold">Sensei is preparing your notes…</p>
+          <p className="mt-2 text-xs text-neutral-500">This can take a few minutes, depending on the video length.</p>
         </div>
       </div>
     )
@@ -433,8 +433,8 @@ const MarkdownViewer: FC<MarkdownViewerProps> = memo(({ status }) => {
       <div className="flex h-screen w-full flex-col items-center justify-center space-y-3 text-neutral-500">
         <Idle />
         <div className="text-center">
-          <p className="text-lg font-bold">输入视频链接并点击"生成笔记"</p>
-          <p className="mt-2 text-xs text-neutral-500">支持哔哩哔哩、YouTube 、抖音等视频平台</p>
+          <p className="text-lg font-bold">Paste a YouTube link and click "Generate notes"</p>
+          <p className="mt-2 text-xs text-neutral-500">Sensei watches the video and writes study notes with its diagrams.</p>
         </div>
       </div>
     )
@@ -445,8 +445,8 @@ const MarkdownViewer: FC<MarkdownViewerProps> = memo(({ status }) => {
       <div className="flex h-screen w-full flex-col items-center justify-center gap-4 space-y-3">
         <Error />
         <div className="text-center">
-          <p className="text-lg font-bold text-red-500">笔记生成失败</p>
-          <p className="mt-2 mb-2 text-xs text-red-400">请检查后台或稍后再试</p>
+          <p className="text-lg font-bold text-red-500">Note generation failed</p>
+          <p className="mt-2 mb-2 text-xs text-red-400">Check the backend logs or try again.</p>
 
           <Button onClick={() => retryTask(currentTask.id)} size="lg">
             重试
@@ -484,7 +484,7 @@ const MarkdownViewer: FC<MarkdownViewerProps> = memo(({ status }) => {
               value={selectedContent}
               onChange={() => {}}
               height="100%" // 根据需求可以设定百分比或固定高度
-              title={currentTask?.audioMeta?.title || '思维导图'}
+              title={currentTask?.audioMeta?.title || 'Mind map'}
             />
           </div>
         </div>
@@ -511,7 +511,7 @@ const MarkdownViewer: FC<MarkdownViewerProps> = memo(({ status }) => {
                     rehypePlugins={rehypePlugins}
                     components={markdownComponents}
                   >
-                    {selectedContent.replace(/^>\s*来源链接：[^\n]*\n*/m, '')}
+                    {selectedContent.replace(/^>\s*(?:来源链接：|Source:)[^\n]*\n*/m, '')}
                   </ReactMarkdown>
                 </div>
               </ScrollArea>
@@ -535,8 +535,8 @@ const MarkdownViewer: FC<MarkdownViewerProps> = memo(({ status }) => {
                 <div className="bg-primary-light mb-4 flex h-16 w-16 items-center justify-center rounded-full">
                   <ArrowRight className="text-primary h-8 w-8" />
                 </div>
-                <p className="mb-2 text-neutral-600">输入视频链接并点击"生成笔记"按钮</p>
-                <p className="text-xs text-neutral-500">支持哔哩哔哩、YouTube等视频网站</p>
+                <p className="mb-2 text-neutral-600">Paste a YouTube link and click "Generate notes"</p>
+                <p className="text-xs text-neutral-500">Works best with YouTube lectures and tutorials.</p>
               </div>
             </div>
           )}

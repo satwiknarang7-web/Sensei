@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 //   不再像旧实现 while(true) 无限转
 // - 轮询间隔 2s：比旧的 10s 更敏感，桌面端 sidecar 5-15s 解压期内能尽快感知就绪
 // - 单次请求超时 5s，避免连接 hang 拖到下一轮
-const TOTAL_TIMEOUT_MS = 60_000
+const TOTAL_TIMEOUT_MS = 180_000 // SENSEI: free Hugging Face Spaces can take 1-3 min to wake up
 const POLL_INTERVAL_MS = 2_000
 const PROBE_TIMEOUT_MS = 5_000
 
@@ -105,13 +105,13 @@ export const useCheckBackend = (): BackendCheck => {
         return
       }
       // 单次失败不报 toast、不抛错，继续轮询
-      setStatus((s) => ({ ...s, lastError: '后端尚未响应' }))
+      setStatus((s) => ({ ...s, lastError: 'Backend has not responded yet' }))
       pollTimerId = setTimeout(poll, POLL_INTERVAL_MS)
     }
 
     // 总超时兜底
     timeoutId = setTimeout(() => {
-      markFailed(`后端 ${TOTAL_TIMEOUT_MS / 1000}s 内未就绪，请检查后端日志或重启`)
+      markFailed(`Backend not ready after ${TOTAL_TIMEOUT_MS / 1000}s. Check the backend logs or restart it.`)
     }, TOTAL_TIMEOUT_MS)
 
     // 桌面端订阅 Tauri 事件（动态 import 避免 web 端打包报错）
@@ -121,11 +121,11 @@ export const useCheckBackend = (): BackendCheck => {
           if (cancelled) return
           const offReady = await listen<number>('backend-ready', () => markReady())
           const offTimeout = await listen<string>('backend-startup-timeout', (e) => {
-            markFailed(typeof e.payload === 'string' ? e.payload : '后端启动超时')
+            markFailed(typeof e.payload === 'string' ? e.payload : 'Backend start timed out')
           })
           const offTerm = await listen<number | null>('backend-terminated', (e) => {
             const code = e.payload
-            markFailed(`后端进程已退出 (code=${code ?? 'unknown'})`)
+            markFailed(`Backend process exited (code=${code ?? 'unknown'})`)
           })
           tauriUnsubs.push(offReady, offTimeout, offTerm)
         })

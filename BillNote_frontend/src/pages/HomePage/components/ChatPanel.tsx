@@ -30,7 +30,7 @@ function SourceBadges({ sources }: { sources: ChatSource[] }) {
         className="flex items-center gap-1 text-xs text-neutral-400 hover:text-neutral-600"
       >
         <BookOpen className="h-3 w-3" />
-        <span>引用来源 ({sources.length})</span>
+        <span>Sources ({sources.length})</span>
         {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
       </button>
       {expanded && (
@@ -38,7 +38,7 @@ function SourceBadges({ sources }: { sources: ChatSource[] }) {
           {sources.map((s, i) => (
             <Badge key={i} variant="outline" className="text-xs font-normal">
               {s.source_type === 'markdown'
-                ? s.section_title || '笔记'
+                ? s.section_title || 'Notes'
                 : `${(s.start_time ?? 0).toFixed(0)}s ~ ${(s.end_time ?? 0).toFixed(0)}s`}
             </Badge>
           ))}
@@ -106,7 +106,7 @@ export default function ChatPanel({ taskId, mode, onModeChange }: ChatPanelProps
       const providerId = currentTask?.formData?.provider_id
       const modelName = currentTask?.formData?.model_name
       if (!providerId || !modelName) {
-        toast.error('无法获取模型配置，请确认任务已完成')
+        toast.error('Model settings not found. Make sure the notes have finished.')
         return
       }
 
@@ -129,7 +129,7 @@ export default function ChatPanel({ taskId, mode, onModeChange }: ChatPanelProps
           sources: res.sources,
         })
       } catch {
-        toast.error('问答请求失败')
+        toast.error('The question could not be answered')
       } finally {
         setLoading(false)
       }
@@ -153,7 +153,7 @@ export default function ChatPanel({ taskId, mode, onModeChange }: ChatPanelProps
       items.push({
         key: 'loading',
         role: 'ai' as const,
-        content: '思考中...',
+        content: 'Thinking...',
         loading: true,
       } as any)
     }
@@ -199,8 +199,8 @@ export default function ChatPanel({ taskId, mode, onModeChange }: ChatPanelProps
       <div className="flex h-full flex-col items-center justify-center gap-3 text-neutral-400">
         <Loader2 className="h-6 w-6 animate-spin" />
         <div className="text-center">
-          <p className="text-sm font-medium">正在索引笔记内容...</p>
-          <p className="mt-1 text-xs">首次使用需下载 Embedding 模型（约 80MB），请耐心等待</p>
+          <p className="text-sm font-medium">Indexing the notes...</p>
+          <p className="mt-1 text-xs">The first time downloads an embedding model (~80 MB). Please wait.</p>
         </div>
       </div>
     )
@@ -209,7 +209,7 @@ export default function ChatPanel({ taskId, mode, onModeChange }: ChatPanelProps
   if (indexStatus === 'failed') {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 text-neutral-400">
-        <span className="text-sm">索引失败，请重试</span>
+        <span className="text-sm">Indexing failed, please retry</span>
         <Button
           size="sm"
           variant="outline"
@@ -218,12 +218,12 @@ export default function ChatPanel({ taskId, mode, onModeChange }: ChatPanelProps
             try {
               await indexTask(taskId)
             } catch {
-              toast.error('索引请求失败')
+              toast.error('Indexing request failed')
               setIndexStatus('failed')
             }
           }}
         >
-          重新索引
+          Re-index
         </Button>
       </div>
     )
@@ -233,14 +233,14 @@ export default function ChatPanel({ taskId, mode, onModeChange }: ChatPanelProps
     <div className="flex h-full flex-col border-l">
       {/* 头部 */}
       <div className="flex items-center justify-between border-b px-3 py-2">
-        <span className="text-sm font-medium">AI 问答</span>
+        <span className="text-sm font-medium">Ask AI</span>
         <div className="flex items-center gap-1">
           <Button
             variant="ghost"
             size="sm"
             className="h-7 px-2 text-neutral-400 hover:text-neutral-600"
             onClick={() => onModeChange(mode === 'half' ? 'full' : 'half')}
-            title={mode === 'half' ? '全屏' : '半屏'}
+            title={mode === 'half' ? 'Full screen' : 'Half screen'}
           >
             {mode === 'half' ? (
               <Maximize2 className="h-3.5 w-3.5" />
@@ -266,8 +266,8 @@ export default function ChatPanel({ taskId, mode, onModeChange }: ChatPanelProps
         {messages.length === 0 && !loading ? (
           <div className="flex h-full items-center justify-center text-center text-sm text-neutral-400">
             <div>
-              <p>针对笔记内容提问</p>
-              <p className="mt-1 text-xs">例如：这个视频的核心观点是什么？</p>
+              <p>Ask questions about these notes</p>
+              <p className="mt-1 text-xs">e.g. What is the main idea of this video?</p>
             </div>
           </div>
         ) : (
@@ -286,7 +286,7 @@ export default function ChatPanel({ taskId, mode, onModeChange }: ChatPanelProps
           onChange={setInput}
           onSubmit={handleSend}
           loading={loading}
-          placeholder="输入你的问题..."
+          placeholder="Type your question..."
         />
       </div>
     </div>

@@ -19,12 +19,12 @@ class TestNoteHelper(unittest.TestCase):
 
         result = note_helper.prepend_source_link(markdown, source_url)
 
-        self.assertTrue(result.startswith(f"> 来源链接：{source_url}\n\n"))
+        self.assertTrue(result.startswith(f"> Source: {source_url}\n\n"))
         self.assertIn("## 标题", result)
 
     def test_prepend_source_link_does_not_duplicate_when_header_exists(self):
         source_url = "https://www.youtube.com/watch?v=abc123"
-        markdown = f"> 来源链接：{source_url}\n\n## 标题\n\n内容"
+        markdown = f"> Source: {source_url}\n\n## 标题\n\n内容"
 
         result = note_helper.prepend_source_link(markdown, source_url)
 

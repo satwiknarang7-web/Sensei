@@ -25,7 +25,7 @@ export const generateNote = async (data: {
       }
       return null
     }
-    toast.success('笔记生成任务已提交！')
+    toast.success('Note generation started!')
 
     console.log('res', response)
     // 成功提示
@@ -35,7 +35,7 @@ export const generateNote = async (data: {
     console.error('❌ 请求出错', e)
 
     // 错误提示
-    // toast.error('笔记生成失败，请稍后重试')
+    // toast.error('Note generation failed. Please try again.')
 
     throw e // 抛出错误以便调用方处理
   }
@@ -50,10 +50,10 @@ export const delete_task = async ({ video_id, platform }) => {
     const res = await request.post('/delete_task', data)
 
 
-      toast.success('任务已成功删除')
+      toast.success('Notes deleted')
       return res
   } catch (e) {
-    toast.error('请求异常，删除任务失败')
+    toast.error('Could not delete the notes')
     console.error('❌ 删除任务失败:', e)
     throw e
   }
@@ -68,7 +68,7 @@ export const get_task_status = async (task_id: string) => {
     console.error('❌ 请求出错', e)
 
     // 错误提示
-    toast.error('笔记生成失败，请稍后重试')
+    toast.error('Note generation failed. Please try again.')
 
     throw e // 抛出错误以便调用方处理
   }

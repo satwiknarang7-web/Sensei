@@ -161,7 +161,7 @@ export const useTaskStore = create<TaskStore>()(
       retryTask: async (id: string, payload?: any) => {
 
         if (!id){
-          toast.error('任务不存在')
+          toast.error('Task not found')
           return
         }
         const task = get().tasks.find(task => task.id === id)
@@ -180,8 +180,8 @@ export const useTaskStore = create<TaskStore>()(
           if (e?.data?.reason === 'transcriber_model_not_ready') {
             toast.error(
               e?.data?.downloading
-                ? '转写模型正在下载中，请稍候再重试'
-                : '转写模型尚未下载，请先去「设置 → 音频转写配置」页下载',
+                ? 'The transcription model is still downloading. Please retry shortly.'
+                : 'The transcription model is not downloaded yet. Download it under Settings → Transcription.',
             )
             return
           }

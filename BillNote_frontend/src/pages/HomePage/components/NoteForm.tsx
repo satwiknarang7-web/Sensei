@@ -48,13 +48,13 @@ const withScheme = (url: string) => (/^[a-z][a-z0-9+.-]*:\/\//i.test(url) ? url 
 const formSchema = z
   .object({
     video_url: z.string().optional(),
-    platform: z.string().nonempty('请选择平台'),
+    platform: z.string().nonempty('Please choose a platform'),
     quality: z.enum(['fast', 'medium', 'slow']),
     screenshot: z.boolean().optional(),
     link: z.boolean().optional(),
-    model_name: z.string().nonempty('请选择模型'),
+    model_name: z.string().nonempty('Please choose a model'),
     format: z.array(z.string()).default([]),
-    style: z.string().nonempty('请选择笔记生成风格'),
+    style: z.string().nonempty('Please choose a note style'),
     extras: z.string().optional(),
     video_understanding: z.boolean().optional(),
     video_interval: z.coerce.number().min(1).max(30).default(6).optional(),
@@ -66,12 +66,12 @@ const formSchema = z
   .superRefine(({ video_url, platform }, ctx) => {
     if (platform === 'local') {
       if (!video_url) {
-        ctx.addIssue({ code: 'custom', message: '本地视频路径不能为空', path: ['video_url'] })
+        ctx.addIssue({ code: 'custom', message: 'Local video path is required', path: ['video_url'] })
       }
     }
     else {
       if (!video_url) {
-        ctx.addIssue({ code: 'custom', message: '视频链接不能为空', path: ['video_url'] })
+        ctx.addIssue({ code: 'custom', message: 'Video link is required', path: ['video_url'] })
       }
       else {
         try {
@@ -80,7 +80,7 @@ const formSchema = z
             throw new Error()
         }
         catch {
-          ctx.addIssue({ code: 'custom', message: '请输入正确的视频链接', path: ['video_url'] })
+          ctx.addIssue({ code: 'custom', message: 'Please enter a valid video link', path: ['video_url'] })
         }
       }
     }
@@ -144,13 +144,13 @@ const NoteForm = () => {
   const form = useForm<NoteFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      platform: 'bilibili',
+      platform: 'youtube',
       quality: 'medium',
       model_name: modelList[0]?.model_name || '',
-      style: 'minimal',
+      style: 'sensei',
       video_interval: 6,
       grid_size: [2, 2],
-      format: [],
+      format: ['link'],
     },
   })
   const currentTask = getCurrentTask()
@@ -176,10 +176,10 @@ const NoteForm = () => {
     console.log('currentTask.formData.platform:', formData.platform)
 
     form.reset({
-      platform: formData.platform || 'bilibili',
+      platform: formData.platform || 'youtube',
       video_url: formData.video_url || '',
       model_name: formData.model_name || modelList[0]?.model_name || '',
-      style: formData.style || 'minimal',
+      style: formData.style || 'sensei',
       quality: formData.quality || 'medium',
       extras: formData.extras || '',
       screenshot: formData.screenshot ?? false,
@@ -245,8 +245,8 @@ const NoteForm = () => {
         const downloading = e?.data?.downloading
         toast.error(
           downloading
-            ? '转写模型正在下载中，请稍候再提交'
-            : '转写模型尚未下载，请先去「音频转写配置」页下载',
+            ? 'The transcription model is still downloading. Please try again shortly.'
+            : 'The transcription model is not downloaded yet. Download it under Settings → Transcription.',
         )
         if (!downloading) navigate('/settings/transcriber')
         return
@@ -265,7 +265,7 @@ const NoteForm = () => {
     setCurrentTask(null)
   }
   const FormButton = () => {
-    const label = generating ? '正在生成…' : editing ? '重新生成' : '生成笔记'
+    const label = generating ? 'Generating…' : editing ? 'Regenerate' : 'Generate notes'
 
     return (
       <div className="flex gap-2">
@@ -281,7 +281,7 @@ const NoteForm = () => {
         {editing && (
           <Button type="button" variant="outline" className="w-1/3" onClick={handleCreateNew}>
             <Plus className="mr-2 h-4 w-4" />
-            新建笔记
+            New notes
           </Button>
         )}
       </div>
@@ -297,7 +297,7 @@ const NoteForm = () => {
           <FormButton></FormButton>
 
           {/* 视频链接 & 平台 */}
-          <SectionHeader title="视频链接" tip="支持 B 站、YouTube 等平台" />
+          <SectionHeader title="Video link" tip="Paste a YouTube link (other platforms also work)" />
           <div className="flex gap-2">
             {/* 平台选择 */}
 
@@ -340,10 +340,10 @@ const NoteForm = () => {
                 <FormItem className="flex-1">
                   {platform === 'local' ? (
                     <>
-                      <Input disabled={!!editing} placeholder="请输入本地视频路径" {...field} />
+                      <Input disabled={!!editing} placeholder="Local video path" {...field} />
                     </>
                   ) : (
-                    <Input disabled={!!editing} placeholder="请输入视频网站链接" {...field} />
+                    <Input disabled={!!editing} placeholder="https://www.youtube.com/watch?v=..." {...field} />
                   )}
                   <FormMessage style={{ display: 'none' }} />
                 </FormItem>
@@ -381,13 +381,13 @@ const NoteForm = () => {
                       }}
                     >
                       {isUploading ? (
-                        <p className="text-center text-sm text-blue-500">上传中，请稍候…</p>
+                        <p className="text-center text-sm text-blue-500">Uploading…</p>
                       ) : uploadSuccess ? (
-                        <p className="text-center text-sm text-green-500">上传成功！</p>
+                        <p className="text-center text-sm text-green-500">Upload complete!</p>
                       ) : (
                         <p className="text-center text-sm text-gray-500">
-                          拖拽文件到这里上传 <br />
-                          <span className="text-xs text-gray-400">或点击选择文件</span>
+                          Drag a file here to upload <br />
+                          <span className="text-xs text-gray-400">or click to choose a file</span>
                         </p>
                       )}
                     </div>
@@ -407,7 +407,7 @@ const NoteForm = () => {
                name="model_name"
                render={({ field }) => (
                  <FormItem>
-                   <SectionHeader title="模型选择" tip="不同模型效果不同，建议自行测试" />
+                   <SectionHeader title="AI model" tip="Gemini is set up automatically when GEMINI_API_KEY is configured" />
                    <Select
                      onOpenChange={()=>{
                        loadEnabledModels()
@@ -434,10 +434,10 @@ const NoteForm = () => {
                )}
              />): (
                <FormItem>
-                 <SectionHeader title="模型选择" tip="不同模型效果不同，建议自行测试" />
+                 <SectionHeader title="AI model" tip="Gemini is set up automatically when GEMINI_API_KEY is configured" />
                   <Button type={'button'} variant={
                     'outline'
-                  } onClick={()=>{goModelAdd()}}>请先添加模型</Button>
+                  } onClick={()=>{goModelAdd()}}>Add a model first</Button>
                  <FormMessage />
                </FormItem>
              )
@@ -450,7 +450,7 @@ const NoteForm = () => {
               name="style"
               render={({ field }) => (
                 <FormItem>
-                  <SectionHeader title="笔记风格" tip="选择生成笔记的呈现风格" />
+                  <SectionHeader title="Note style" tip="Sensei study notes place the video's own diagrams next to each explanation" />
                   <Select
                     value={field.value}
                     onValueChange={field.onChange}
@@ -475,7 +475,7 @@ const NoteForm = () => {
             />
           </div>
           {/* 视频理解 */}
-          <SectionHeader title="视频理解" tip="将视频截图发给多模态模型辅助分析" />
+          <SectionHeader title="Video understanding" tip="Send sampled frames to a vision model (not needed for Sensei study notes)" />
           <div className="flex flex-col gap-2">
             <FormField
               control={form.control}
@@ -483,7 +483,7 @@ const NoteForm = () => {
               render={({ field }) => (
                 <FormItem>
                   <div className="flex items-center gap-2">
-                    <FormLabel>启用</FormLabel>
+                    <FormLabel>Enable</FormLabel>
                     <Checkbox
                       checked={videoUnderstandingEnabled}
                       onCheckedChange={v => form.setValue('video_understanding', v)}
@@ -501,7 +501,7 @@ const NoteForm = () => {
                 name="video_interval"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>采样间隔（秒）</FormLabel>
+                    <FormLabel>Sampling interval (seconds)</FormLabel>
                     <Input disabled={!videoUnderstandingEnabled} type="number" {...field} />
                     <FormMessage />
                   </FormItem>
@@ -513,7 +513,7 @@ const NoteForm = () => {
                 name="grid_size"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>拼图尺寸（列 × 行）</FormLabel>
+                    <FormLabel>Grid size (columns × rows)</FormLabel>
                     <div className="flex items-center space-x-2">
                       <Input
                         disabled={!videoUnderstandingEnabled}
@@ -538,7 +538,7 @@ const NoteForm = () => {
             </div>
             <Alert variant="warning" className="text-sm">
               <AlertDescription>
-                <strong>提示：</strong>视频理解功能必须使用多模态模型。
+                <strong>Tip:</strong> video understanding needs a vision-capable model.
               </AlertDescription>
             </Alert>
           </div>
@@ -549,7 +549,7 @@ const NoteForm = () => {
             name="format"
             render={({ field }) => (
               <FormItem>
-                <SectionHeader title="笔记格式" tip="选择要包含的笔记元素" />
+                <SectionHeader title="Note extras" tip="Choose what to include in the notes" />
                 <CheckboxGroup
                   value={field.value}
                   onChange={field.onChange}
@@ -569,8 +569,8 @@ const NoteForm = () => {
             name="extras"
             render={({ field }) => (
               <FormItem>
-                <SectionHeader title="备注" tip="可在 Prompt 结尾附加自定义说明" />
-                <Textarea placeholder="笔记需要罗列出 xxx 关键点…" {...field} />
+                <SectionHeader title="Extra instructions" tip="Added to the end of the AI prompt" />
+                <Textarea placeholder="e.g. Focus on the formulas and worked examples…" {...field} />
                 <FormMessage />
               </FormItem>
             )}

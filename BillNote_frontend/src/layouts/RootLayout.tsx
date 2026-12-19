@@ -7,8 +7,8 @@ interface RootLayoutProps {
 }
 
 export const metadata = {
-  title: 'BiliNote - 视频笔记生成器',
-  description: '通过视频链接结合大模型自动生成对应的笔记',
+  title: 'Sensei - study notes from any video',
+  description: 'Paste a YouTube link and get study notes with the video\'s own diagrams',
 }
 
 const RootLayout: FC<RootLayoutProps> = ({ children }) => {

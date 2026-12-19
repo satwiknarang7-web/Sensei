@@ -64,18 +64,18 @@ function BackendInitDialog({ open, failed = false, lastError = null, onRetry }: 
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-red-600">
               <AlertTriangle className="w-5 h-5" />
-              后端启动失败
+              The backend did not start
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3 mt-2 text-sm">
             <p className="text-muted-foreground">
-              {lastError || '后端在预计时间内未就绪。'}
+              {lastError || 'The backend was not ready in time. A free Hugging Face Space can take a minute to wake up.'}
             </p>
             {stderrPreview.length > 0 && (
               <div className="space-y-1">
                 <p className="text-xs font-medium text-muted-foreground">
-                  后端最近 {stderrPreview.length} 行错误日志
-                  <span className="opacity-60">（完整日志请用「复制启动日志」）</span>:
+                  Last {stderrPreview.length} lines of backend errors
+                  <span className="opacity-60">(use "Copy startup log" for the full log)</span>:
                 </p>
                 <pre className="max-h-32 overflow-auto rounded bg-zinc-900 px-2 py-1.5 font-mono text-[11px] leading-snug text-red-200">
                   {stderrPreview.join('\n')}
@@ -83,11 +83,11 @@ function BackendInitDialog({ open, failed = false, lastError = null, onRetry }: 
               </div>
             )}
             <div className="text-xs text-muted-foreground space-y-1">
-              <p>常见原因：</p>
+              <p>Common causes:</p>
               <ul className="list-disc list-inside space-y-0.5 pl-1">
-                <li>安装路径含中文 / 空格（PyInstaller 在这种路径下经常起不来）</li>
-                <li>没装 ffmpeg / 端口 8483 被占用</li>
-                <li>首次启动时 whisper 模型下载未完成</li>
+                <li>The backend is still waking up (free hosting sleeps when idle)</li>
+                <li>Missing ffmpeg, or the port is already in use</li>
+                <li>The Whisper model download has not finished</li>
               </ul>
             </div>
             <div className="flex flex-wrap gap-2 pt-2">
@@ -102,21 +102,21 @@ function BackendInitDialog({ open, failed = false, lastError = null, onRetry }: 
                 ) : (
                   <RotateCcw className="w-4 h-4" />
                 )}
-                {isTauri ? (restarting ? '重启中…' : '重启后端') : '重试'}
+                {isTauri ? (restarting ? 'Restarting…' : 'Restart backend') : 'Retry'}
               </Button>
               {isTauri && (
                 <Button size="sm" variant="outline" onClick={handleCopy} className="gap-1.5">
                   <Clipboard className="w-4 h-4" />
                   {copyResult === 'ok'
-                    ? '已复制 ✓'
+                    ? 'Copied ✓'
                     : copyResult === 'fail'
-                      ? '复制失败'
-                      : '复制启动日志'}
+                      ? 'Copy failed'
+                      : 'Copy startup log'}
                 </Button>
               )}
             </div>
             <p className="text-xs text-muted-foreground pt-2">
-              仍然无法解决？复制日志去&nbsp;
+              Still stuck? Copy the log and report it on&nbsp;
               <a
                 href="https://github.com/JefferyHcool/BiliNote/issues"
                 target="_blank"
@@ -125,7 +125,7 @@ function BackendInitDialog({ open, failed = false, lastError = null, onRetry }: 
               >
                 GitHub Issues
               </a>
-              &nbsp;反馈。
+              .
             </p>
           </div>
         </DialogContent>
@@ -140,11 +140,11 @@ function BackendInitDialog({ open, failed = false, lastError = null, onRetry }: 
         <DialogHeader>
           <DialogTitle className="flex items-center justify-center gap-2">
             <Loader2 className="animate-spin w-5 h-5" />
-            后端正在初始化中…
+            Waking up the backend…
           </DialogTitle>
         </DialogHeader>
         <p className="text-muted-foreground mt-2">
-          请稍候，系统正在启动后端服务。首次启动可能需要 10-30 秒解压依赖。
+          Please wait. The free backend may take up to a minute to start after being idle.
         </p>
       </DialogContent>
     </Dialog>

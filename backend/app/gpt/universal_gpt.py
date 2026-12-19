@@ -31,7 +31,10 @@ class UniversalGPT(GPT):
         self._retry_base_backoff = float(os.getenv("OPENAI_RETRY_BACKOFF_SECONDS", "1.5"))
 
     def _format_time(self, seconds: float) -> str:
-        return str(timedelta(seconds=int(seconds)))[2:]
+        # SENSEI: keep the hour for long videos (upstream dropped it: 1:02:03 -> 02:03).
+        h, rem = divmod(int(seconds), 3600)
+        m, s = divmod(rem, 60)
+        return f"{h}:{m:02d}:{s:02d}" if h else f"{m:02d}:{s:02d}"
 
     def _build_segment_text(self, segments: List[TranscriptSegment]) -> str:
         return "\n".join(
@@ -88,7 +91,12 @@ class UniversalGPT(GPT):
         return len(json.dumps(messages, ensure_ascii=False).encode("utf-8"))
 
     def _build_merge_messages(self, partials: list) -> list:
-        merge_text = MERGE_PROMPT + "\n\n" + "\n\n---\n\n".join(partials)
+        # SENSEI: English merge instructions for Sensei study notes.
+        merge_prompt = MERGE_PROMPT
+        if getattr(self, "style", None) == "sensei":
+            from app.sensei.prompts import SENSEI_MERGE_PROMPT
+            merge_prompt = SENSEI_MERGE_PROMPT
+        merge_text = merge_prompt + "\n\n" + "\n\n---\n\n".join(partials)
         # 合并阶段没有图片，直接用 string content 兼容非多模态模型（issue #282）
         return [{
             "role": "user",
@@ -269,6 +277,7 @@ class UniversalGPT(GPT):
     def summarize(self, source: GPTSource) -> str:
         self.screenshot = source.screenshot
         self.link = source.link
+        self.style = source.style  # SENSEI: used to pick the merge prompt
         source.segment = self.ensure_segments_type(source.segment)
         checkpoint_key = source.checkpoint_key
         source_signature = self._build_source_signature(source) if checkpoint_key else None

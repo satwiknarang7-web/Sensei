@@ -36,6 +36,9 @@ from app.utils.screenshot_marker import extract_screenshot_timestamps
 from app.utils.status_code import StatusCode
 from app.utils.video_helper import generate_screenshot
 from app.utils.video_reader import VideoReader
+from app.sensei.markers import replace_figure_markers  # SENSEI
+from app.sensei.pipeline import is_sensei_job, run_visuals, youtube_meta_fallback  # SENSEI
+from app.sensei.usage import DailyVideoLimitReached  # SENSEI
 
 # ------------------ 环境变量与全局配置 ------------------
 
@@ -169,24 +172,63 @@ class NoteGenerator:
                     logger.warning(f"获取平台字幕失败: {e}，将下载音频后转写")
                     transcript = None
 
+            # SENSEI: for "Sensei study notes" on YouTube, Gemini watches the video, so we
+            # only need metadata here (no audio/video download). Figures come from
+            # targeted frame grabs instead of BiliNote's screenshot guesses.
+            sensei_job = is_sensei_job(style, platform)
+            sensei_visuals = None
+            if sensei_job:
+                try:
+                    audio_meta = self._download_media(
+                        downloader=downloader, video_url=video_url, quality=quality,
+                        audio_cache_file=audio_cache_file, status_phase=TaskStatus.DOWNLOADING,
+                        platform=platform, output_path=output_path, screenshot=False,
+                        video_understanding=False, video_interval=0, grid_size=[], skip_download=True,
+                    )
+                except Exception as exc:
+                    logger.warning(f"[sensei] yt-dlp metadata failed ({exc}); using oEmbed metadata")
+                    audio_meta = youtube_meta_fallback(str(video_url))
+                try:
+                    self._update_status(task_id, TaskStatus.DOWNLOADING, message="Sensei is watching the video")
+                    sensei_visuals = run_visuals(
+                        video_url=str(video_url), audio_meta=audio_meta,
+                        need_narration=transcript is None, task_id=task_id or "task",
+                        image_dir=str(IMAGE_OUTPUT_DIR), image_base_url=IMAGE_BASE_URL,
+                    )
+                    if transcript is None and sensei_visuals.narration_transcript:
+                        transcript = sensei_visuals.narration_transcript
+                        transcript_cache_file.write_text(
+                            json.dumps(asdict(transcript), ensure_ascii=False, indent=2), encoding="utf-8")
+                except DailyVideoLimitReached:
+                    raise
+                except Exception as exc:
+                    logger.error(f"[sensei] watch/figure step failed, continuing without figures: {exc}", exc_info=True)
+                    sensei_visuals = None
+                # Sensei places figures itself; don't ask the writer for screenshot guesses.
+                screenshot = False
+                _format = [f for f in (_format or []) if f != "screenshot"]
+                if sensei_visuals and sensei_visuals.prompt_block:
+                    extras = f"{extras}\n\n{sensei_visuals.prompt_block}" if extras else sensei_visuals.prompt_block
+
             # 2. 下载音频/视频
             # 有字幕时只提取元信息，不下载音视频文件（除非需要截图/视频理解）
             has_transcript = transcript is not None
             need_full_download = not has_transcript or screenshot or video_understanding
-            audio_meta = self._download_media(
-                downloader=downloader,
-                video_url=video_url,
-                quality=quality,
-                audio_cache_file=audio_cache_file,
-                status_phase=TaskStatus.DOWNLOADING,
-                platform=platform,
-                output_path=output_path,
-                screenshot=screenshot,
-                video_understanding=video_understanding,
-                video_interval=video_interval,
-                grid_size=grid_size,
-                skip_download=not need_full_download,
-            )
+            if not sensei_job or not has_transcript:
+                audio_meta = self._download_media(
+                    downloader=downloader,
+                    video_url=video_url,
+                    quality=quality,
+                    audio_cache_file=audio_cache_file,
+                    status_phase=TaskStatus.DOWNLOADING,
+                    platform=platform,
+                    output_path=output_path,
+                    screenshot=screenshot,
+                    video_understanding=video_understanding,
+                    video_interval=video_interval,
+                    grid_size=grid_size,
+                    skip_download=not need_full_download,
+                )
 
             # 3. 如果前面没拿到字幕，走转写流程
             if transcript is None:
@@ -212,6 +254,10 @@ class NoteGenerator:
                 extras=extras,
                 video_img_urls=self.video_img_urls,
             )
+
+            # SENSEI: swap *Figure-[f_XXX] markers for the grabbed frames.
+            if sensei_visuals and sensei_visuals.figures and markdown:
+                markdown = replace_figure_markers(markdown, sensei_visuals.figures, audio_meta.video_id)
 
             # 4. 截图 & 链接替换
             if _format:

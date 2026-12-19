@@ -49,14 +49,14 @@ const NoteHistory: FC<NoteHistoryProps> = ({ onSelect, selectedId }) => {
           <div className="mb-2">
             <input
                 type="text"
-                placeholder="搜索笔记标题..."
+                placeholder="Search notes..."
                 className="w-full rounded border border-neutral-300 px-3 py-1 text-sm outline-none focus:border-primary"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
             />
           </div>
           <div className="rounded-md border border-neutral-200 bg-neutral-50 py-6 text-center">
-            <p className="text-sm text-neutral-500">暂无记录</p>
+            <p className="text-sm text-neutral-500">No notes yet</p>
           </div>
         </>
 
@@ -69,7 +69,7 @@ const NoteHistory: FC<NoteHistoryProps> = ({ onSelect, selectedId }) => {
       <div className="mb-2">
         <input
             type="text"
-            placeholder="搜索笔记标题..."
+            placeholder="Search notes..."
             className="w-full rounded border border-neutral-300 px-3 py-1 text-sm outline-none focus:border-primary"
             value={search}
             onChange={e => setSearch(e.target.value)}
@@ -94,7 +94,7 @@ const NoteHistory: FC<NoteHistoryProps> = ({ onSelect, selectedId }) => {
                   src={
                     task.audioMeta.cover_url ? `${task.audioMeta.cover_url}` : '/placeholder.png'
                   }
-                  alt="封面"
+                  alt="Cover"
                   className="h-10 w-12 rounded-md object-cover"
                 />
               ) : (
@@ -105,7 +105,7 @@ const NoteHistory: FC<NoteHistoryProps> = ({ onSelect, selectedId }) => {
                             ? `${baseURL}/image_proxy?url=${encodeURIComponent(task.audioMeta.cover_url)}`
                             : '/placeholder.png'
                       }
-                      alt="封面"
+                      alt="Cover"
                   />
               )}
 
@@ -116,11 +116,11 @@ const NoteHistory: FC<NoteHistoryProps> = ({ onSelect, selectedId }) => {
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <div className="line-clamp-2 max-w-[180px] flex-1 overflow-hidden text-sm text-ellipsis">
-                        {task.audioMeta.title || '未命名笔记'}
+                        {task.audioMeta.title || 'Untitled notes'}
                       </div>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p>{task.audioMeta.title || '未命名笔记'}</p>
+                      <p>{task.audioMeta.title || 'Untitled notes'}</p>
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
@@ -130,18 +130,18 @@ const NoteHistory: FC<NoteHistoryProps> = ({ onSelect, selectedId }) => {
               <div className="shrink-0">
                 {task.status === 'SUCCESS' && (
                   <div className={'bg-primary w-10 rounded p-0.5 text-center text-white'}>
-                    已完成
+                    Done
                   </div>
                 )}
                 {task.status !== 'SUCCESS' && task.status !== 'FAILED' ? (
                   <div className={'w-10 rounded bg-green-500 p-0.5 text-center text-white'}>
-                    等待中
+                    Working
                   </div>
                 ) : (
                   <></>
                 )}
                 {task.status === 'FAILED' && (
-                  <div className={'w-10 rounded bg-red-500 p-0.5 text-center text-white'}>失败</div>
+                  <div className={'w-10 rounded bg-red-500 p-0.5 text-center text-white'}>Failed</div>
                 )}
               </div>
 
@@ -163,17 +163,17 @@ const NoteHistory: FC<NoteHistoryProps> = ({ onSelect, selectedId }) => {
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p>删除</p>
+                      <p>Delete</p>
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
               </div>
               {/*<div className="shrink-0">*/}
-              {/*  {task.status === 'SUCCESS' && <Badge variant="default">已完成</Badge>}*/}
+              {/*  {task.status === 'SUCCESS' && <Badge variant="default">Done</Badge>}*/}
               {/*  {task.status !== 'SUCCESS' && task.status === 'FAILED' && (*/}
-              {/*    <Badge variant="outline">等待中</Badge>*/}
+              {/*    <Badge variant="outline">Working</Badge>*/}
               {/*  )}*/}
-              {/*  {task.status === 'FAILED' && <Badge variant="destructive">失败</Badge>}*/}
+              {/*  {task.status === 'FAILED' && <Badge variant="destructive">Failed</Badge>}*/}
               {/*</div>*/}
             </div>
           </div>
