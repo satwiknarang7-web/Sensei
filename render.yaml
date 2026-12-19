@@ -1,0 +1,29 @@
+# Render Blueprint for Sensei's backend (free tier).
+# Render dashboard → New → Blueprint → pick this repo. It asks for the three
+# secrets marked `sync: false` below.
+services:
+  - type: web
+    name: sensei-backend
+    runtime: docker
+    plan: free
+    branch: main
+    dockerfilePath: ./deploy/huggingface/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/sys_check
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - backend/**
+        - deploy/huggingface/**
+        - render.yaml
+    envVars:
+      - key: PORT
+        value: "7860"
+      - key: BACKEND_PORT
+        value: "7860"
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SENSEI_ACCESS_TOKEN
+        sync: false

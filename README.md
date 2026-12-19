@@ -10,7 +10,7 @@ you can actually learn from, with the video's own diagrams placed next to the ex
 - **Notes built for studying.** Plain-language explanations, bold definitions, worked examples, a TL;DR and
   "check yourself" questions per topic, then key terms, flashcards and a short quiz.
 - **Any length.** Long lectures are watched in parts and merged.
-- **$0 to run.** Free Gemini tier, a Hugging Face Space for the backend, Vercel for the site and Neon for
+- **$0 to run.** Free Gemini tier, Render (or a Hugging Face Space) for the backend, Vercel for the site and Neon for
   the database. See **[DEPLOY.md](DEPLOY.md)**.
 
 Sensei is built on [BiliNote](https://github.com/JefferyHcool/BiliNote) (MIT). Everything BiliNote does

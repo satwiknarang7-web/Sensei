@@ -261,13 +261,13 @@ Bilibili/Douyin/Kuaishou downloaders, the browser extension, PPT generator, MinI
 
 ---
 
-## Deployment (chosen: Vercel + Hugging Face + Neon, all free)
+## Deployment (chosen: Vercel + Render + Neon, all free)
 
 | Piece | Where | Notes |
 |---|---|---|
 | React UI | Vercel (Root Directory `BillNote_frontend`) | `vercel.json` routes `/api/*` and `/static/*` to `api/sensei-proxy.js`, which forwards to `SENSEI_BACKEND_URL` |
-| FastAPI backend + ffmpeg | Hugging Face Docker Space, free CPU | Built from `deploy/huggingface/Dockerfile`; pushed by `.github/workflows/deploy-backend-hf.yml` |
-| Database | Neon Postgres via `DATABASE_URL` | BiliNote's tables, plus `sensei_files`: `app/sensei/file_sync.py` mirrors `note_results/`, `config/` and `static/` there, because the Space's disk is wiped on restart |
+| FastAPI backend + ffmpeg | Render free web service (`render.yaml`); Hugging Face Docker Space as an alternative | Same image, `deploy/huggingface/Dockerfile`. Hugging Face gave this account no free CPU quota (`limit=0`), so Render is the default |
+| Database | Neon Postgres via `DATABASE_URL` | BiliNote's tables, plus `sensei_files`: `app/sensei/file_sync.py` mirrors `note_results/`, `config/` and `static/` there, because the free hosts wipe their disk on restart |
 | Access control | `SENSEI_ACCESS_TOKEN` | `/api/*` needs the `X-Sensei-Token` header; the UI asks for it once and stores it |
 | AI | `GEMINI_API_KEY` | The Gemini provider and model are configured automatically at startup |
 
